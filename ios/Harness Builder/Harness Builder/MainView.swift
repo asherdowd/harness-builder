@@ -190,8 +190,8 @@ struct MainView: View {
                               wizard = WizardRequest(harnessID: store.active.id, editing: plug, startPin: pin)
                           },
                           onLink: { plug in panel = .linkPicker(plug.id) })
-                    .presentationDetents([.fraction(0.46), .large])
-                    .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.46)))
+                    .presentationDetents([.fraction(SheetHeight.plugStart), .large])
+                    .presentationBackgroundInteraction(.enabled(upThrough: .fraction(SheetHeight.plugStart)))
                     .presentationBackground(Palette.sheetBg)
             case .wizard(let req):
                 PlugWizard(store: store, harnessID: req.harnessID, editing: req.editing, startPin: req.startPin,
@@ -220,7 +220,7 @@ struct MainView: View {
                     .presentationBackground(Palette.sheetBg)
             case .export:
                 ExportSheet(store: store, onClose: { panel = nil })
-                    .presentationDetents([.medium, .large])
+                    .presentationDetents(SheetHeight.isPad ? [.large] : [.medium, .large])
                     .presentationBackground(Palette.sheetBg)
             case .checks:
                 ChecksSheet(store: store,

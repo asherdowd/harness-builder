@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 extension View {
     @ViewBuilder
@@ -18,4 +19,12 @@ extension View {
             self
         }
     }
+}
+
+/// Sheets open at a short height on iPad, which hid the plug picture and the
+/// Export button. These heights are used on iPad only; iPhone is unchanged.
+enum SheetHeight {
+    static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    /// Starting height of the plug sheet: a little taller on iPad.
+    static var plugStart: CGFloat { isPad ? 0.62 : 0.46 }
 }
