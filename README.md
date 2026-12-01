@@ -16,28 +16,28 @@ Working on a harness often means juggling photos, handwritten notes, and memory.
 - Shape-aware connector rendering for common harness-style silhouettes
 - Project-based organization for harness documentation and future expansion
 - Wire tracing across harnesses, optional wire gauge and hot/signal/ground symbols
-- Export to PDF or PNG for printing or sharing
+- Export to PDF, PNG, SVG or CSV for printing or sharing, with a print-friendly option
+- Back up and restore everything as a single file
+- Optional assistant that proposes changes for you to review, with undo (bring your own Anthropic key)
 - Mobile-first workflow for use in the workshop or on the job
 
 ## Apps in this repo
 
-- **iOS app** (`ios/`): a native SwiftUI app for iPhone and iPad (iOS 17+). This is the primary product. It has the harness canvas, a plug sheet, an add/edit plug wizard, multiple harnesses with templates, wire tracing across harnesses, optional wire gauge and role symbols, and PDF/PNG export. Everything is stored on the device. See [`ios/README.md`](ios/README.md).
+- **iOS app** (`ios/`): a native SwiftUI app for iPhone and iPad (iOS 17+). This is the primary product. It has the harness canvas, a plug sheet, an add/edit plug wizard, multiple harnesses with templates, wire tracing across harnesses, optional wire gauge and role symbols, PDF/PNG/SVG/CSV export, backup and restore, light and dark appearance, and an optional assistant (bring your own Anthropic key). Everything is stored on the device. See [`ios/README.md`](ios/README.md).
 - **Web app** (repo root): the original React/Vite version with the harness canvas and connector rendering. It is secondary for now.
 
 ## Current status
 
-The iOS app is feature-complete for building, editing, tracing and exporting harnesses on a device, and is being prepared for the App Store. Next up is an optional "Build with AI" feature where you bring your own Anthropic API key. The web app has a working canvas and connector rendering but no persistence yet.
+Version 1.0 (build 1) of the iOS app was submitted to the App Store on 1 December 2026 and is in review. It is feature-complete for building, editing, tracing and exporting harnesses on a device, and includes the optional assistant. Test results for this release are in [`ios/qa/results/ios-v1.0-build1.md`](ios/qa/results/ios-v1.0-build1.md). The app's [privacy policy](docs/privacy.md) is in this repo. The web app has a working canvas and connector rendering but no persistence yet.
 
 ## Roadmap
 
 ### Near-term
-- Build with AI on iOS (bring your own Anthropic key)
-- App Store release of the iOS app
+- App Store release of the iOS app (in review)
 - Web app: persistent project save and load
 
 ### Medium-term
 - Native Mac app
-- Print-friendly (white background) export
 - Gauge visualization
 
 ### Longer-term
@@ -47,5 +47,5 @@ The iOS app is feature-complete for building, editing, tracing and exporting har
 
 ## Tech stack
 
-- iOS: SwiftUI (iOS 17+, Xcode 26), `@Observable`, on-device JSON storage
+- iOS: SwiftUI (iOS 17+, Xcode 26), `@Observable`, on-device JSON storage, Keychain for the optional Anthropic key
 - Web: React, Vite, SVG-based visualization
