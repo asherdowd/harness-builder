@@ -28,7 +28,7 @@ Working on a harness often means juggling photos, handwritten notes, and memory.
 
 ## Current status
 
-Version 1.0 (build 1) of the iOS app was submitted to the App Store on 1 December 2026 and is in review. It is feature-complete for building, editing, tracing and exporting harnesses on a device, and includes the optional assistant. Test results for this release are in [`ios/qa/results/ios-v1.0-build1.md`](ios/qa/results/ios-v1.0-build1.md). The app's [privacy policy](docs/privacy.md) is in this repo. The web app has a working canvas and connector rendering but no persistence yet.
+Version 1.0 (build 1) of the iOS app was submitted to the App Store on 1 December 2026 and is in review. It is feature-complete for building, editing, tracing and exporting harnesses on a device, and includes the optional assistant. Test results for this release are in [`ios/qa/results/ios-v1.0-build1.md`](ios/qa/results/ios-v1.0-build1.md). The app's [privacy policy](docs/privacy.md) is in this repo. The web app (on hold) has a working canvas and connector rendering, and saves projects in the browser's local storage; it has no cloud save, wire details or export.
 
 ## Roadmap
 

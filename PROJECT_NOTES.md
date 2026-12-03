@@ -19,7 +19,10 @@ later.
 > `ios/` is now the primary product and is where active work happens. See
 > "iOS app" below, and `ios/README.md` for the code layout and setup.
 
-## Current state of the web app (as of the original handoff)
+## Current state of the web app (checked against the code, December 2026)
+
+The web app is on hold. No web feature work has been done since the iOS app
+became the primary product.
 
 **Built and working:**
 - `HarnessCanvas` — renders a harness as a central trunk with connectors
@@ -32,22 +35,33 @@ later.
   row count for this era of Honda (see `FORCED_ROW_COUNT` in
   `src/lib/geometry.js`) and will re-chunk a flat pin list into the correct
   row layout even if the source data wasn't grouped that way
+- Pins are drawn only as populated or empty. Wire color, function,
+  confidence and wiring are not rendered in the web app
+- Local persistence (`src/lib/projectStore.js`): projects are saved in the
+  browser's `localStorage` under `harness-builder-projects`. On first run it
+  seeds one project from the sample in `src/data/harness.js`. There is no
+  cloud save or account
+- Components: a project holds harness and ECU components. The canvas can add
+  an ECU or harness, rename or delete a component (not the last one), and add
+  a connector before or after an existing one (`src/lib/harnessEditor.js`)
+- `ECU_TYPES` in `harnessEditor.js` holds two placeholder ECUs with made-up
+  pin lists; an ECU component shows only a title on the canvas
 - Nav shell: hamburger → drawer with Projects (Existing / New) and Settings
-- `ExistingProjectsView` — lists projects (currently hardcoded to the one
-  seed harness, not reading from real storage yet)
-- `NewProjectView` — Harness/ECU picker exists but is inert past selection
-  (shows a "coming next" placeholder)
+- `ExistingProjectsView` — lists the projects saved in `localStorage`
+- `NewProjectView` — pick Harness or ECU, enter a name, vehicle and connector
+  prefix; it creates a one-connector starter harness
+  (`src/lib/wizardTemplates.js`). Choosing ECU creates the default sample
+  harness, not an ECU
 - `SettingsView` — rows exist (dark mode, export prefs, suggestion prefs)
   but none are wired to real behavior yet
 
 **Not built yet:**
-- Persistence — nothing is actually saved. Existing Projects is a hardcoded
-  array, not read from a database
 - The harness/ECU creation wizard itself (plug shape, rows, pin orientation
   entry; connector-type search/lookup with presets + live search fallback;
   ECU type selection + validation)
 - Wire-color-coded pinout hover/click popups
 - Cross-connector "trace this wire" highlighting
+- Export, backup or import
 - Any of the actual auth/database/hosting infrastructure below — only
   *planned*, not implemented
 
@@ -125,23 +139,32 @@ tracing across harnesses with jump and zoom; "Connects to" on a wire you build (
 only) and role (hot, signal, ground) symbols; export to PDF or PNG with an
 optional wire table; light, dark and tinted app icons.
 
-**Build with AI, safety layer (built, not yet on any screen; issue #27):**
-the AI never edits data. It returns an `AIProposal`, a list of typed changes
+**Build with AI (shipped in 1.0; issue #27 stays open for the parts below):**
+an optional assistant that uses the user's own Anthropic key, stored in the
+iOS Keychain (`KeychainStore`). Settings has the key, a key test and the
+model choice (Haiku 5.5 by default, Sonnet 5.5 optional; `AIModels.swift`).
+The assistant panel (`Views/AssistantPanel.swift`) is an edge tab on the main
+screen, hidden until a key is added, with a one-time "Send this to
+Anthropic?" notice. `AIChatSession` sends the open harness
+(`AIContext.snapshot`) and recent messages to the Messages API straight from
+the device (`AnthropicClient`, one `propose_changes` tool, not strict mode:
+the API refused the schema as too complex).
+
+The AI never edits data. It returns an `AIProposal`, a list of typed changes
 (`add_plug`, `set_pin`, `connect`; no deletes). `ProposalEngine.preview`
 checks it against the app's own rules (known shapes, colors, roles, gauges,
 pin limits), works out the new state without applying it, lists every value
 it would replace and every pin it would move off a wire, and adds the
-"Check this harness" problems the proposal would introduce. Pins it fills
-are marked Guess. `HarnessStore.applyAI` saves an undo snapshot first
-(`ai-undo.json`) and refuses a stale preview; `undoAI` is only offered while
-the data is exactly as the AI left it. The key lives in `KeychainStore`.
-Still to build: the Anthropic client and tool schema, the key sheet and model
-choice in Settings, the preview screen, plug-from-text in the wizard, the
-harness chat, and the test-run placeholder.
+"Check this harness" problems the proposal would introduce. A rejected
+proposal goes back to the assistant once with the exact complaint. Pins it
+fills are marked Guess (confidence Low). The review screen
+(`Sheets/AIReviewSheet.swift`) has a tick-box gate. `HarnessStore.applyAI`
+saves an undo snapshot first (`ai-undo.json`) and refuses a stale preview;
+`undoAI` is only offered while the data is exactly as the AI left it, and an
+Undo banner stays until dismissed.
 
-**Planned next:** "Build with AI" (bring your own Anthropic key, key in the
-iOS Keychain, structured tool call, preview with every wire marked "Guess").
-See the Civic project doc `ios-swift-progress.md` for the agreed design.
+Still to build (issue #27): plug-from-text in the wizard, the test-run
+placeholder that steps pin by pin, and retry with Sonnet.
 
 **Working rules for this project:** ask before adding any feature that was
 not discussed; do not refactor unless discussed; check and report everywhere
@@ -166,8 +189,17 @@ measured value: resistance, voltage, and when and how it was measured.
 every iOS change has to be built in Xcode on the Mac before it counts as
 working.
 
+**Other enhancement ideas (GitHub issues):** a link icon on linked wires in
+the wire list, and jumping to the linked wire with a highlight (#28); a
+canvas view that draws linked wires in their real colors (#29, exploration,
+with notes from HTML mockups).
+
 ## Suggested next step
 
-For the iOS app: the Build with AI feature, plus iPad and iOS 17 simulator
-checks and App Store screenshots. For the web app: unchanged, and on hold
-(Supabase save/load was the prerequisite for its creation wizard).
+For the iOS app: version 1.0 (build 1) was submitted on 1 December 2026.
+App Review asked for more information (guideline 2.1: a screen recording and
+answers about purpose, setup and external services); those were added to the
+App Review notes and the app was resubmitted the same day. After approval,
+the next work is the rest of issue #27 (plug-from-text first), then #28 and
+#29. For the web app: unchanged, and on hold (Supabase save/load was the
+prerequisite for its creation wizard).

@@ -14,13 +14,14 @@ with plugs branching off, pan and pinch zoom) is the product.
 | Folder | What is in it |
 | --- | --- |
 | `Model/` | Codable models matching the web JSON (`Harness.swift`), templates (`Templates.swift`), wire tracing (`WireTrace.swift`) |
-| `Store/` | `HarnessStore`: `@Observable` state, saving, plug and harness actions |
+| `Store/` | `HarnessStore`: `@Observable` state, saving, plug and harness actions; the assistant undo snapshot (`AIUndo`); the unsaved-plug draft (`PlugDraftStore`) |
 | `Drawing/` | Palette, geometry, plug silhouettes and pin dots, wire color swatches, role symbols |
 | `Canvas/` | Trunk layout and the pan/zoom canvas (grid, selection, move buttons) |
-| `Sheets/` | Plug sheet, pinout, Add a harness, harness menu, link picker, export sheet |
+| `Sheets/` | Plug sheet, pinout, Add a harness, harness menu, link picker, export sheet, Check this harness, Settings, assistant review screen |
 | `Wizard/` | Add/edit plug wizard (shape picker, pin editor, draft model, wire picker for "Connects to") |
 | `Export/` | PDF, PNG, SVG and CSV export |
-| `AI/` | Build with AI safety layer: the change format (`AIProposal`), the checker and previewer (`ProposalEngine`), and Keychain key storage. The key and model are in Settings; the chat panel and review screen are not built yet |
+| `AI/` | Build with AI: the change format (`AIProposal`), the checker and previewer (`ProposalEngine`), the Anthropic client and tool (`AnthropicClient`, `AIContext`), the chat session, model list, Settings key section and Keychain key storage |
+| `Views/` | The assistant panel (edge tab on the main screen) and sheet sizing helpers |
 | `Resources/Templates.json` | Bundled example harnesses (cleaned, see below) |
 | `MainView.swift` | Header, tabs, first-open card, and the single bottom sheet that swaps content |
 
@@ -48,7 +49,7 @@ One number scheme keeps Xcode, the App Store and git in step:
 | --- | --- | --- |
 | Xcode and App Store | Version (`MARKETING_VERSION`) | 1.0 |
 | Xcode and App Store Connect | Build (`CURRENT_PROJECT_VERSION`) | 1 |
-| Git | tag `ios-v<Version>-build<Build>` | none yet |
+| Git | tag `ios-v<Version>-build<Build>` | `ios-v1.0-build1` |
 
 - The Version is what people see on the App Store. Bump it for each public release (1.0, 1.1, ...).
 - The Build must go up on every upload to App Store Connect, even when the Version stays the same.
