@@ -59,6 +59,9 @@ struct MainView: View {
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
     @State private var fitTick = 0
     @State private var selectedPin: Int?
+    /// Bumped when a jump lands on a wire, so the plug sheet centers and flashes it.
+    @State private var jumpTick = 0
+    @AppStorage(WirePathMode.storageKey) private var wireModeRaw = WirePathMode.off.rawValue
     @State private var focusID: String?
     @State private var focusTick = 0
 
@@ -70,6 +73,16 @@ struct MainView: View {
             focusID = id
             focusTick += 1
         }
+    }
+
+    private var wireMode: WirePathMode { WirePathMode(rawValue: wireModeRaw) ?? .off }
+
+    /// The selected wire's key, when the selected plug is on the open harness.
+    private var wireFocus: String? {
+        guard let id = selectedID, let idx = selectedPin, let ref = store.plug(id: id),
+              ref.harness.id == store.active.id,
+              let fp = ref.connector.flatPins.first(where: { $0.number == idx + 1 }) else { return nil }
+        return WirePaths.key(for: fp.pin)
     }
 
     /// Plugs to outline on the canvas for the selected wire (or same-circuit plugs).
@@ -120,7 +133,8 @@ struct MainView: View {
                                   onSelect: { select($0) }, showRoles: showRoles,
                                   linkedIDs: linkedIDs, focusID: focusID, focusTick: focusTick,
                                   onMove: { id, delta in store.movePlug(id: id, by: delta) },
-                                  fitTick: fitTick)
+                                  fitTick: fitTick,
+                                  wireMode: wireMode, wireFocus: wireFocus, harnesses: store.harnesses)
                 if store.isBlank {
                     firstOpenCard
                 }
@@ -180,10 +194,15 @@ struct MainView: View {
         .sheet(item: activeSheet) { kind in
             switch kind {
             case .plug(let id):
-                PlugSheet(store: store, plugID: id, selectedPin: $selectedPin,
-                          onJump: { ref in
+                PlugSheet(store: store, plugID: id, selectedPin: $selectedPin, jumpTick: jumpTick,
+                          onJump: { ref, pin in
                               store.setActive(ref.harness.id)
                               select(ref.connector.id)
+                              // Land on the linked wire: selected, centered and flashed in the sheet.
+                              if let pin {
+                                  selectedPin = pin - 1
+                                  jumpTick += 1
+                              }
                           },
                           onRemoved: { selectedID = nil },
                           onEdit: { plug, pin in
@@ -316,6 +335,19 @@ struct MainView: View {
                     .background(Capsule().fill(showRoles ? Palette.amber : Palette.chipFill))
             }
             .accessibilityLabel("Show wire types")
+            Menu {
+                Picker("Wire paths", selection: $wireModeRaw) {
+                    ForEach(WirePathMode.allCases, id: \.rawValue) { m in
+                        Text(m.label).tag(m.rawValue)
+                    }
+                }
+            } label: {
+                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                    .foregroundStyle(wireMode == .off ? Palette.chipText : Palette.amberText)
+                    .frame(width: 36, height: 32)
+                    .background(Capsule().fill(wireMode == .off ? Palette.chipFill : Palette.amber))
+            }
+            .accessibilityLabel("Wire paths")
             Button {
                 fitTick += 1
             } label: {

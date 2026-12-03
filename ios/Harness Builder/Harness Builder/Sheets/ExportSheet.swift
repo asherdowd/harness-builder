@@ -20,6 +20,7 @@ struct ExportSheet: View {
     @State private var format: HarnessExporter.Format = .pdf
     @State private var includeTable = true
     @State private var printFriendly = false
+    @State private var wirePaths = true
     @State private var busy = false
     @State private var files: [URL] = []
     @State private var errorText: String?
@@ -70,6 +71,9 @@ struct ExportSheet: View {
                         .padding(.top, 4)
                 }
                 if format != .csv {
+                    Toggle("Draw linked wires in their colors", isOn: $wirePaths)
+                        .tint(Palette.amberInk)
+                        .foregroundStyle(Palette.chipText)
                     Toggle("Print-friendly (white page, light on ink)", isOn: $printFriendly)
                         .tint(Palette.amberInk)
                         .foregroundStyle(Palette.chipText)
@@ -118,6 +122,7 @@ struct ExportSheet: View {
         .onChange(of: format) { _, _ in files = [] }
         .onChange(of: includeTable) { _, _ in files = [] }
         .onChange(of: printFriendly) { _, _ in files = [] }
+        .onChange(of: wirePaths) { _, _ in files = [] }
     }
 
     private func create() {
@@ -129,11 +134,12 @@ struct ExportSheet: View {
         let table = includeTable
         let fmt = format
         let style: ExportStyle = printFriendly ? .print : .dark
+        let paths = wirePaths
         Task {
             // Let "Creating…" show before the drawing work starts.
             try? await Task.sleep(nanoseconds: 80_000_000)
             do {
-                files = try HarnessExporter.export(list, includeTable: table, format: fmt, allHarnesses: all, style: style)
+                files = try HarnessExporter.export(list, includeTable: table, format: fmt, allHarnesses: all, style: style, wirePaths: paths)
             } catch {
                 errorText = error.localizedDescription
             }

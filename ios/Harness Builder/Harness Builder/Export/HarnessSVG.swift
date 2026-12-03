@@ -17,7 +17,8 @@ import UIKit
 @MainActor
 enum HarnessSVG {
     /// The drawing for one harness, as SVG text.
-    static func svg(for harness: Harness, style: ExportStyle = .dark) -> String {
+    /// With `wires`, linked wires are drawn in their colors (see WirePaths).
+    static func svg(for harness: Harness, style: ExportStyle = .dark, wires: WireContext? = nil) -> String {
         let layout = HarnessLayout(connectors: harness.connectors)
         let c = Colors(style: style)
         let w = layout.worldWidth, h = layout.worldHeight
@@ -29,6 +30,9 @@ enum HarnessSVG {
         o.append(#"<rect width="\#(n(w))" height="\#(n(h))" fill="\#(c.page)"/>"#)
         o.append(trunk(layout, c))
         o.append(leads(layout, c))
+        if let wires {
+            o.append(wirePaths(WirePaths.routes(layout: layout, harness: harness, harnesses: wires.all), c))
+        }
         for item in layout.items {
             o.append(plug(item, shiftX: layout.shiftX, c, style: style))
         }
@@ -44,6 +48,7 @@ enum HarnessSVG {
         let trunkFill, trunkStroke, trunkStrand, bodyFill, bodyStroke, leadStroke: String
         let pinFill, pinRing, pinEmpty, idText, nameText: String
         let bg: String
+        let link: String
 
         init(style: ExportStyle) {
             func hex(_ color: Color) -> String {
@@ -66,6 +71,7 @@ enum HarnessSVG {
             pinEmpty = hex(Palette.pinEmptyStroke)
             idText = hex(Palette.idText)
             nameText = hex(Palette.nameText)
+            link = hex(Palette.linkOutline)
         }
 
         func role(_ role: WireRole, style: ExportStyle) -> String {
@@ -106,6 +112,39 @@ enum HarnessSVG {
         guard !d.isEmpty else { return "" }
         return #"<path d="\#(d.trimmingCharacters(in: .whitespaces))" fill="none" stroke="\#(c.leadStroke)" stroke-width="2"/>"# + dots
     }
+
+    /// Linked wires in their colors, with one label for wires that continue on other harnesses.
+    private static func wirePaths(_ routes: [WireRoute], _ c: Colors) -> String {
+        var s: [String] = []
+        for r in routes {
+            var d = ""
+            for line in r.lines {
+                guard let first = line.first else { continue }
+                d += "M\(n(first.x)) \(n(first.y)) " + line.dropFirst().map { "L\(n($0.x)) \(n($0.y))" }.joined(separator: " ") + " "
+            }
+            if let end = r.stubEnd {
+                d += "M\(n(end.x - 3.5)) \(n(end.y - 4)) L\(n(end.x)) \(n(end.y + 1)) L\(n(end.x + 3.5)) \(n(end.y - 4)) "
+            }
+            d = d.trimmingCharacters(in: .whitespaces)
+            guard !d.isEmpty else { continue }
+            let segs = WireColor.parse(r.color)
+            let main = segs.first?.hex.map(hex) ?? c.link
+            if segs.first?.outline == true {
+                s.append(#"<path d="\#(d)" fill="none" stroke="\#(c.bodyStroke)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>"#)
+            }
+            s.append(#"<path d="\#(d)" fill="none" stroke="\#(main)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>"#)
+            if segs.count > 1, let stripe = segs[1].hex.map(hex) {
+                s.append(#"<path d="\#(d)" fill="none" stroke="\#(stripe)" stroke-width="1.6" stroke-dasharray="2 5" stroke-linejoin="round"/>"#)
+            }
+        }
+        if let label = WirePaths.combinedStubLabel(routes),
+           let end = routes.compactMap(\.stubEnd).max(by: { $0.y < $1.y }) {
+            s.append(text(label, x: end.x, centerY: end.y + 18, size: 11, bold: true, fill: c.nameText))
+        }
+        return s.joined(separator: "\n")
+    }
+
+    private static func hex(_ v: UInt32) -> String { String(format: "#%06x", v) }
 
     private static func plug(_ item: PlacedPlug, shiftX: CGFloat, _ c: Colors, style: ExportStyle) -> String {
         let cx = shiftX + item.x

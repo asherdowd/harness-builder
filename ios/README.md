@@ -16,7 +16,7 @@ with plugs branching off, pan and pinch zoom) is the product.
 | `Model/` | Codable models matching the web JSON (`Harness.swift`), templates (`Templates.swift`), wire tracing (`WireTrace.swift`) |
 | `Store/` | `HarnessStore`: `@Observable` state, saving, plug and harness actions; the assistant undo snapshot (`AIUndo`); the unsaved-plug draft (`PlugDraftStore`) |
 | `Drawing/` | Palette, geometry, plug silhouettes and pin dots, wire color swatches, role symbols |
-| `Canvas/` | Trunk layout and the pan/zoom canvas (grid, selection, move buttons) |
+| `Canvas/` | Trunk layout and the pan/zoom canvas (grid, selection, move buttons), and wire paths (`WirePaths`: routes and drawing of linked wires) |
 | `Sheets/` | Plug sheet, pinout, Add a harness, harness menu, link picker, export sheet, Check this harness, Settings, assistant review screen |
 | `Wizard/` | Add/edit plug wizard (shape picker, pin editor, draft model, wire picker for "Connects to", Describe it sheet) |
 | `Export/` | PDF, PNG, SVG and CSV export |

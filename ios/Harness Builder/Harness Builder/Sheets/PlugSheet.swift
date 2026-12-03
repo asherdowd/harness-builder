@@ -14,8 +14,10 @@ struct PlugSheet: View {
     let plugID: String
     /// The selected wire (0-based), owned by the main screen so the canvas can outline where it goes.
     @Binding var selectedPin: Int?
-    /// Open another plug (switches to its harness tab and selects it).
-    let onJump: (PlugRef) -> Void
+    /// Changes when a jump lands on a wire in this sheet: center it and flash it.
+    var jumpTick: Int = 0
+    /// Open another plug (switches to its harness tab and selects it), on a pin (1-based) when given.
+    let onJump: (PlugRef, Int?) -> Void
     /// The plug was removed.
     let onRemoved: () -> Void
     /// Open the wizard to edit this plug, on the selected pin (0-based) if there is one.
@@ -27,6 +29,8 @@ struct PlugSheet: View {
     @State private var notesOpen = false
     @State private var editingNote = false
     @State private var noteText = ""
+    /// The wire (0-based) flashing after a jump.
+    @State private var flashPin: Int?
 
     var body: some View {
         Group {
@@ -36,9 +40,10 @@ struct PlugSheet: View {
                 Color.clear
             }
         }
-        // Another plug was opened in this same sheet: start fresh.
+        // Another plug was opened in this same sheet: start fresh. (The main
+        // screen clears the selected wire when the plug changes, and sets it
+        // again after a jump to a linked wire.)
         .onChange(of: plugID) { _, _ in
-            selectedPin = nil
             notesOpen = false
             editingNote = false
         }
@@ -49,31 +54,44 @@ struct PlugSheet: View {
         let target = store.linkTarget(of: c)
         let linkedFrom = store.linkedComponents(to: c.id)
 
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                header(c)
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    header(c)
 
-                notesSection(c)
+                    notesSection(c)
 
-                if ref.harness.kind == .component {
-                    linkSection(c, target: target)
+                    if ref.harness.kind == .component {
+                        linkSection(c, target: target)
+                    }
+                    ForEach(linkedFrom) { other in
+                        linkCard(label: "Linked component", ref: other, onJump: { onJump($0, nil) })
+                    }
+
+                    PinoutView(connector: c)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.bg))
+
+                    wireList(c, target: target?.connector)
+
+                    if let idx = selectedPin, let fp = c.flatPins.first(where: { $0.number == idx + 1 }) {
+                        traceSection(c, fp)
+                    }
                 }
-                ForEach(linkedFrom) { other in
-                    linkCard(label: "Linked component", ref: other, onJump: onJump)
-                }
-
-                PinoutView(connector: c)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Palette.bg))
-
-                wireList(c, target: target?.connector)
-
-                if let idx = selectedPin, let fp = c.flatPins.first(where: { $0.number == idx + 1 }) {
-                    traceSection(c, fp)
+                .padding(16)
+            }
+            .onChange(of: jumpTick) { _, _ in
+                guard let idx = selectedPin else { return }
+                Task {
+                    // Let the new plug's rows lay out before scrolling to one.
+                    try? await Task.sleep(nanoseconds: 150_000_000)
+                    withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(Self.rowID(idx), anchor: .center) }
+                    withAnimation(.easeOut(duration: 0.2)) { flashPin = idx }
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    withAnimation(.easeOut(duration: 0.4)) { if flashPin == idx { flashPin = nil } }
                 }
             }
-            .padding(16)
         }
         // Edit / Remove stay pinned at the bottom so a long wire list never hides them.
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -114,7 +132,7 @@ struct PlugSheet: View {
     private func linkSection(_ c: Connector, target: PlugRef?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let target {
-                linkCard(label: "Linked to", ref: target, onJump: onJump)
+                linkCard(label: "Linked to", ref: target, onJump: { onJump($0, nil) })
             } else {
                 Text("Not linked yet. Link it to the plug on another harness that it connects to.")
                     .font(.system(size: 13))
@@ -240,7 +258,7 @@ struct PlugSheet: View {
                     .foregroundStyle(Palette.amberInk)
                 ForEach(items) { l in
                     Button {
-                        if let ref = store.plug(id: l.plugID) { onJump(ref) }
+                        if let ref = store.plug(id: l.plugID) { onJump(ref, l.pinNumber) }
                     } label: {
                         HStack(spacing: 10) {
                             if l.color != nil { ColorSwatch(code: l.color, width: 26, height: 20) }
@@ -296,9 +314,11 @@ struct PlugSheet: View {
                 .foregroundStyle(Palette.nameText)
                 .padding(.bottom, 6)
             ForEach(c.flatPins, id: \.number) { fp in
-                wireRow(fp, target: target)
+                wireRow(fp, target: target, linked: sameWireLinked(fp, in: c))
                     .contentShape(Rectangle())
-                    .background(selectedPin == fp.number - 1 ? Palette.amberInk.opacity(0.14) : Color.clear)
+                    .background(flashPin == fp.number - 1 ? Palette.amberInk.opacity(0.4)
+                                : selectedPin == fp.number - 1 ? Palette.amberInk.opacity(0.14) : Color.clear)
+                    .id(Self.rowID(fp.number - 1))
                     .onTapGesture {
                         guard fp.pin.populated else { return }
                         selectedPin = selectedPin == fp.number - 1 ? nil : fp.number - 1
@@ -308,7 +328,15 @@ struct PlugSheet: View {
         }
     }
 
-    private func wireRow(_ fp: FlatPin, target: Connector?) -> some View {
+    static func rowID(_ index: Int) -> String { "wire-\(index)" }
+
+    /// True when another pin is on the same wire as this one (what "Same wire continues at" lists).
+    private func sameWireLinked(_ fp: FlatPin, in c: Connector) -> Bool {
+        guard fp.pin.populated else { return false }
+        return WireTrace.links(for: fp, in: c, harnesses: store.harnesses).contains { $0.precise && $0.same }
+    }
+
+    private func wireRow(_ fp: FlatPin, target: Connector?, linked: Bool) -> some View {
         let p = fp.pin
         return HStack(spacing: 10) {
             Text("\(fp.number)")
@@ -330,6 +358,12 @@ struct PlugSheet: View {
                     Text("goes to pin \(n)")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Palette.amberInk)
+                }
+                if linked {
+                    Image(systemName: "link")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.linkOutline)
+                        .accessibilityLabel("Linked to another pin")
                 }
                 if let role = WireRole(rawValue: p.role ?? "") {
                     RoleBadge(role: role, size: 20)

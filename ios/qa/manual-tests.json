@@ -1,6 +1,6 @@
 {
   "title": "Harness Builder Test Run",
-  "updated": "Updated 2026-12-02 for plug from text (Describe it in the wizard, K27 to K33). Earlier checks unchanged from the Version 1.0, Build 1 run.",
+  "updated": "Updated 2026-12-03 for plug from text (K27 to K33) and linked wires: link icon and jump (K34 to K36), wire paths on the canvas and in exports (K37 to K42). Earlier checks unchanged from the Version 1.0, Build 1 run.",
   "sections": [
     {
       "k": "A",
@@ -896,6 +896,60 @@
       "title": "Notes are saved",
       "steps": "After K28, tap Add to harness, open the new plug's sheet and expand Notes. Then edit it, change the notes in the wizard, and save.",
       "expected": "The plug's Notes show the location from the description, and the edited notes after saving."
+    },
+    {
+      "id": "K34",
+      "title": "Link icon on linked wires",
+      "steps": "Open a plug where some wires continue to other plugs (e.g. after Try the example, or wires you joined with Connects to). Look at the WIRES list.",
+      "expected": "Rows whose wire continues on another pin show a blue link icon. Rows with no other pin on the same wire, and \"same job\" matches on other harnesses, show none."
+    },
+    {
+      "id": "K35",
+      "title": "Jump lands on the linked wire",
+      "steps": "Tap a linked wire, then under SAME WIRE CONTINUES AT tap the other plug.",
+      "expected": "That plug opens (switching harness tab if needed), the canvas zooms to it, and in its wire list the linked wire scrolls to the middle, flashes for about a second, and stays selected with its own Same wire continues at section showing."
+    },
+    {
+      "id": "K36",
+      "title": "Jumping to a whole plug still works",
+      "steps": "On a component plug, tap a Linked to card, and on a plug with only whole-plug matches tap one under This plug as a whole matches.",
+      "expected": "The plug opens with no wire selected and nothing flashes."
+    },
+    {
+      "id": "K37",
+      "title": "Wire paths menu",
+      "steps": "Tap the wire paths button in the top bar (curved path icon, next to Fit all). Pick each of Off, Selected wire and All linked wires.",
+      "expected": "The button turns amber when not Off. The choice is remembered after closing and reopening the app."
+    },
+    {
+      "id": "K38",
+      "title": "Selected wire draws in its color",
+      "steps": "Set Selected wire. Open a plug and tap a linked wire in its wire list. Try a two-tone wire and a black wire.",
+      "expected": "One wire draws from its pin, under the plug, along the trunk to the other pin(s), in its real color. A stripe shows as dashes; black and brown get a light outline. Tapping the wire again (or closing the plug) clears it."
+    },
+    {
+      "id": "K39",
+      "title": "Wire that continues on another harness",
+      "steps": "With Selected wire on, pick a wire whose other end is on a different harness.",
+      "expected": "The wire runs to the bottom of the trunk and ends in an arrow labeled with the other harness's name."
+    },
+    {
+      "id": "K40",
+      "title": "All linked wires",
+      "steps": "Set All linked wires on a harness with several linked wires, then tap a linked wire in a plug's wire list.",
+      "expected": "Every linked wire draws in its own lane in the trunk. With one picked, it is thicker and the others fade. Panning and zooming stay smooth."
+    },
+    {
+      "id": "K41",
+      "title": "Wires in exports, on and off",
+      "steps": "Open Export. Make a PDF, a PNG and an SVG with Draw linked wires in their colors on, then again with it off. Try Print-friendly too.",
+      "expected": "With it on, the drawing shows every linked wire in its color (and one label for wires that continue on other harnesses). With it off, the drawing is as before. The switch is hidden for CSV."
+    },
+    {
+      "id": "K42",
+      "title": "Busy harness performance",
+      "steps": "On the largest harness you have (or several large plugs with many joined wires), set All linked wires and pan, zoom and open plugs. If you have an older iPhone, try it there too.",
+      "expected": "No noticeable lag. Note the device if it stutters."
     }
   ]
 }

@@ -172,6 +172,12 @@ struct HarnessCanvasView: View {
     var onMove: (String, Int) -> Void = { _, _ in }
     /// Changes whenever the parent wants the view fitted to the whole harness.
     var fitTick: Int = 0
+    /// Linked wires drawn in their colors: off, the selected wire, or all.
+    var wireMode: WirePathMode = .off
+    /// The selected wire's key (see WirePaths.key), if a wire is selected.
+    var wireFocus: String? = nil
+    /// All harnesses, so a wire that continues elsewhere gets a labeled stub.
+    var harnesses: [Harness] = []
 
     @State private var scale: CGFloat = 1
     @State private var offset: CGSize = .zero
@@ -246,6 +252,12 @@ struct HarnessCanvasView: View {
         ZStack(alignment: .topLeading) {
             TrunkLayer(layout: layout).allowsHitTesting(false)
             LeadsLayer(layout: layout).allowsHitTesting(false)
+            if wireMode == .all || (wireMode == .selected && wireFocus != nil) {
+                WirePathLayer(routes: WirePaths.routes(layout: layout, harness: harness, harnesses: harnesses,
+                                                       only: wireMode == .selected ? wireFocus : nil),
+                              focus: wireFocus,
+                              size: CGSize(width: layout.worldWidth, height: layout.worldHeight))
+            }
             ForEach(Array(layout.items.enumerated()), id: \.element.id) { pair in
                 PlugItemView(item: pair.element, shiftX: layout.shiftX, selected: pair.element.id == selectedID,
                              linked: linkedIDs.contains(pair.element.id),

@@ -10,9 +10,17 @@ import SwiftUI
 
 // MARK: - the drawing
 
+/// What an export needs to draw linked wires: the harness and all harnesses.
+struct WireContext {
+    var harness: Harness
+    var all: [Harness]
+}
+
 /// The whole harness, drawn full size with no pan or zoom.
 struct ExportDrawing: View {
     let connectors: [Connector]
+    /// When set, linked wires are drawn in their colors (the harness and all harnesses, for stubs).
+    var wires: WireContext? = nil
 
     static func size(for connectors: [Connector]) -> CGSize {
         let l = HarnessLayout(connectors: connectors)
@@ -24,6 +32,10 @@ struct ExportDrawing: View {
         ZStack(alignment: .topLeading) {
             TrunkLayer(layout: layout)
             LeadsLayer(layout: layout)
+            if let wires {
+                WirePathLayer(routes: WirePaths.routes(layout: layout, harness: wires.harness, harnesses: wires.all),
+                              focus: nil, size: CGSize(width: layout.worldWidth, height: layout.worldHeight))
+            }
             ForEach(layout.items) { item in
                 PlugItemView(item: item, shiftX: layout.shiftX, selected: false, linked: false,
                              showRoles: true, canUp: false, canDown: false, counterScale: 1,
@@ -38,10 +50,11 @@ struct ExportDrawing: View {
 struct ScaledExportDrawing: View {
     let connectors: [Connector]
     let k: CGFloat
+    var wires: WireContext? = nil
 
     var body: some View {
         let size = ExportDrawing.size(for: connectors)
-        ExportDrawing(connectors: connectors)
+        ExportDrawing(connectors: connectors, wires: wires)
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .scaleEffect(k, anchor: .topLeading)
             .frame(width: size.width * k, height: size.height * k, alignment: .topLeading)
@@ -146,6 +159,7 @@ struct ExportWireRow: View {
 /// Page 1 of a harness: its name and the whole drawing, scaled to fit.
 struct ExportCoverPage: View {
     let harness: Harness
+    var wires: WireContext? = nil
 
     var body: some View {
         let m = HarnessExporter.margin
@@ -163,7 +177,7 @@ struct ExportCoverPage: View {
                     .foregroundStyle(Palette.nameText)
             }
             .frame(height: 44, alignment: .topLeading)
-            ScaledExportDrawing(connectors: harness.connectors, k: k)
+            ScaledExportDrawing(connectors: harness.connectors, k: k, wires: wires)
                 .frame(maxWidth: .infinity)
             Spacer(minLength: 0)
         }
@@ -212,6 +226,7 @@ struct ExportTablePage: View {
 struct ExportImageSheet: View {
     let harness: Harness
     let includeTable: Bool
+    var wires: WireContext? = nil
 
     static let width: CGFloat = 720
     static let pad: CGFloat = 24
@@ -246,7 +261,7 @@ struct ExportImageSheet: View {
             }
             .frame(height: Self.titleH, alignment: .topLeading)
 
-            ScaledExportDrawing(connectors: harness.connectors, k: Self.drawingScale(harness.connectors))
+            ScaledExportDrawing(connectors: harness.connectors, k: Self.drawingScale(harness.connectors), wires: wires)
 
             if includeTable {
                 ForEach(harness.connectors) { c in

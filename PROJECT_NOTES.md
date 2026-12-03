@@ -204,10 +204,23 @@ measured value: resistance, voltage, and when and how it was measured.
 every iOS change has to be built in Xcode on the Mac before it counts as
 working.
 
-**Other enhancement ideas (GitHub issues):** a link icon on linked wires in
-the wire list, and jumping to the linked wire with a highlight (#28); a
-canvas view that draws linked wires in their real colors (#29, exploration,
-with notes from HTML mockups).
+**Linked wires (#28, #29; on branch `ios-wire-links`, stacked on
+`ios-plug-from-text`, not yet built in Xcode or merged):**
+- #28: in the plug sheet's wire list, a wire on the same wire as another pin
+  (same net and net type, what "Same wire continues at" lists) shows a link
+  icon. Tapping a destination under "Same wire continues at" opens that plug
+  with the wire selected, scrolled to the middle and flashed for a second
+  (`onJump` now carries the pin; `MainView` sets the selected pin and bumps
+  `jumpTick`). Not in exports.
+- #29: `Canvas/WirePaths.swift` works out routes (pin, under the plug, across
+  to the wire's own lane in the trunk, along to the other pins; a wire that
+  continues on another harness ends in a stub labeled with that harness).
+  `WirePathLayer` draws them in real colors (stripe as dashes, outline for
+  black and brown). A top-bar menu picks Off, Selected wire (the wire picked
+  in a plug's wire list) or All linked wires (the picked one thicker, others
+  faded); the choice is remembered (`wirePathMode`). Exports (PDF, PNG, SVG)
+  draw all linked wires unless "Draw linked wires in their colors" is turned
+  off in the export sheet.
 
 ## Suggested next step
 
