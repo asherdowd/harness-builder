@@ -259,7 +259,8 @@ struct PlugDescribeSessionTests {
         await s.send("fan plug")
         #expect(script.requests.count == 2)
         let msgs = script.lastBody["messages"] as? [[String: Any]]
-        #expect((msgs?.last?["content"] as? String ?? "").contains("TEAL"))
+        let complaint = msgs?.last?["content"] as? String ?? ""
+        #expect(complaint.contains("TEAL"))
         guard case .result? = s.outcome else { Issue.record("expected a result"); return }
     }
 
@@ -291,7 +292,8 @@ struct PlugDescribeSessionTests {
         let script = Script([(200, fillReply(#"{"pins":[{"pin":2,"color":"GRN"}]}"#))])
         let s = session(.pins, script, draft: draft)
         await s.send("pin 2 green")
-        #expect((script.lastBody["system"] as? String ?? "").contains("Relay plug"))
+        let system = script.lastBody["system"] as? String ?? ""
+        #expect(system.contains("Relay plug"))
         guard case .result(let r)? = s.outcome else { Issue.record("expected a result"); return }
         #expect(r.draft.pins[1].color == "GRN")
         #expect(r.draft.pins[0].color == "RED")
