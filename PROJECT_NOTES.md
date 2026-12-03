@@ -163,8 +163,9 @@ saves an undo snapshot first (`ai-undo.json`) and refuses a stale preview;
 `undoAI` is only offered while the data is exactly as the AI left it, and an
 Undo banner stays until dismissed.
 
-**Plug from text (built on branch `ios-plug-from-text`, not yet built in
-Xcode or merged):** "Describe it instead" on the shape picker and "Describe
+**Plug from text (on branch `ios-plug-from-text`; builds in Xcode and all
+341 unit tests pass as of 2026-12-03; manual checks K27 to K33 and the merge
+still to do):** "Describe it instead" on the shape picker and "Describe
 it" in the pin editor, shown only with a key. The user types what they see;
 the assistant answers with its own `fill_plug` tool (`AI/PlugDescriber.swift`,
 separate from the chat's `propose_changes`), and the prompt carries the
