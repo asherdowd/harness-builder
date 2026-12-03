@@ -71,6 +71,9 @@ struct PlugDraft: Codable, Equatable {
     var originalPins: [Pin] = []
     /// Connections to pins on other plugs, written onto those pins when saved.
     var stamps: [NetStamp] = []
+    /// The plug's notes (saved as the connector's description). When editing,
+    /// starts as the plug's own notes.
+    var notes: String? = nil
 
     static func blankPin(_ position: Int) -> Pin {
         Pin(position: position, populated: true, color: nil, guess: nil, confidence: "High")
@@ -99,6 +102,14 @@ struct PlugDraft: Codable, Equatable {
         name = c.title
         fixedRows = c.rows
         base = c
+        notes = c.description
+    }
+
+    /// True when the notes differ from what is saved on the plug (or, for a new plug, when there are any).
+    var notesChanged: Bool {
+        let now = (notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let saved = (base?.description ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return now != saved
     }
 
     var def: ShapeDef? { ShapeCatalog.def(shape) }
@@ -206,9 +217,9 @@ struct PlugDraft: Codable, Equatable {
     /// True once the user has changed anything (so leaving would lose it).
     var hasChanges: Bool {
         if let b = base {
-            return pins != originalPins || shape != b.shape || name != b.title || fixedRows == nil
+            return pins != originalPins || shape != b.shape || name != b.title || fixedRows == nil || notesChanged
         }
-        return !name.isEmpty || pins.contains { $0.color != nil || $0.guess != nil || $0.role != nil || $0.gauge != nil || $0.netId != nil || !$0.populated }
+        return !name.isEmpty || notesChanged || pins.contains { $0.color != nil || $0.guess != nil || $0.role != nil || $0.gauge != nil || $0.netId != nil || !$0.populated }
     }
 
     /// The pin rows as stored in the model.

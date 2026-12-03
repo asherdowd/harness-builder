@@ -196,6 +196,7 @@ struct MainView: View {
             case .wizard(let req):
                 PlugWizard(store: store, harnessID: req.harnessID, editing: req.editing, startPin: req.startPin,
                            resumed: req.resume,
+                           makeClient: hasKey ? Optional(AnthropicClient.fromSettings) : nil,
                            onClose: { wizard = nil },
                            onSaved: { id in
                                selectedID = id

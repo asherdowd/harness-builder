@@ -15,6 +15,8 @@ struct PlugWizard: View {
     let onClose: () -> Void
     /// Called with the plug's id after it is added or saved.
     let onSaved: (String) -> Void
+    /// Builds an assistant client for "Describe it", or nil when there is no key (no Describe it).
+    let makeClient: (() -> AnthropicClient?)?
 
     @State private var draft: PlugDraft?
     @State private var sel: Int
@@ -24,6 +26,12 @@ struct PlugWizard: View {
     @State private var pickingWire = false
     @State private var pendingRewire: PendingRewire?
     @State private var showRewire = false
+    /// "Describe it" is open, in this mode.
+    @State private var describeMode: DescribeMode?
+    /// How many pins the last description filled, for the banner.
+    @State private var filledCount: Int?
+    /// Keeps the notes field showing once a description has filled the notes.
+    @State private var notesShown = false
 
     /// A connection waiting for the user to confirm that it moves a pin off its wire.
     private struct PendingRewire {
@@ -37,12 +45,14 @@ struct PlugWizard: View {
     /// `resumed` is an unsaved draft picked up from where the user left off.
     init(store: HarnessStore, harnessID: String, editing: Connector?, startPin: Int?,
          resumed: SavedPlugDraft? = nil,
+         makeClient: (() -> AnthropicClient?)? = nil,
          onClose: @escaping () -> Void, onSaved: @escaping (String) -> Void) {
         self.store = store
         self.harnessID = harnessID
         self.editing = editing
         self.onClose = onClose
         self.onSaved = onSaved
+        self.makeClient = makeClient
         let initial = resumed?.draft ?? editing.map { PlugDraft(editing: $0) }
         _draft = State(initialValue: initial)
         let count = initial?.pins.count ?? 1
@@ -55,7 +65,7 @@ struct PlugWizard: View {
             if let d = Binding($draft), !pickingShape {
                 editor(d)
             } else {
-                ShapePicker { def in
+                ShapePicker(onDescribe: draft == nil && makeClient != nil ? Optional({ describeMode = .newPlug }) : nil) { def in
                     if draft == nil {
                         draft = PlugDraft(newShape: def.key)
                         sel = 0
@@ -87,6 +97,22 @@ struct PlugWizard: View {
                             onClose: { pickingWire = false })
                 .presentationDetents([.large])
                 .presentationBackground(Palette.sheetBg)
+        }
+        .sheet(isPresented: Binding(get: { describeMode != nil }, set: { if !$0 { describeMode = nil } })) {
+            if let mode = describeMode, let makeClient {
+                DescribePlugSheet(mode: mode, draft: mode == .pins ? draft : nil, makeClient: makeClient,
+                                  onFill: { filled, count in
+                                      if mode == .newPlug { sel = 0 }
+                                      draft = filled
+                                      sel = min(sel, max(filled.pins.count - 1, 0))
+                                      filledCount = count > 0 ? count : nil
+                                      if filled.notesChanged { notesShown = true }
+                                      describeMode = nil
+                                  },
+                                  onClose: { describeMode = nil })
+                    .presentationDetents([.large])
+                    .presentationBackground(Palette.sheetBg)
+            }
         }
         .alert("Move this pin to another wire?", isPresented: $showRewire) {
             Button("Cancel", role: .cancel) { pendingRewire = nil }
@@ -186,13 +212,39 @@ struct PlugWizard: View {
                         .background(RoundedRectangle(cornerRadius: 11).fill(Palette.field))
                         .foregroundStyle(Palette.text)
 
+                    if let n = filledCount {
+                        filledBanner(n)
+                    }
+
+                    if value.notesChanged || notesShown {
+                        Text("Notes")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Palette.nameText)
+                        TextField("Where it is, what it's next to", text: Binding(
+                            get: { d.wrappedValue.notes ?? "" },
+                            set: { d.wrappedValue.notes = $0 }), axis: .vertical)
+                            .lineLimit(2...6)
+                            .textFieldStyle(.plain)
+                            .padding(12)
+                            .background(RoundedRectangle(cornerRadius: 11).fill(Palette.field))
+                            .foregroundStyle(Palette.text)
+                    }
+
                     shapeRow(value)
                     sizeControls(d)
 
-                    Text("Tap a pin, then set its wire")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Palette.nameText)
-                        .padding(.top, 6)
+                    HStack {
+                        Text("Tap a pin, then set its wire")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Palette.nameText)
+                        Spacer()
+                        if makeClient != nil {
+                            Button("Describe it") { describeMode = .pins }
+                                .font(.system(size: 13, weight: .semibold))
+                                .tint(Palette.amberInk)
+                        }
+                    }
+                    .padding(.top, 6)
                     pinGrid(value)
 
                     Text("Pin \(sel + 1)")
@@ -269,6 +321,28 @@ struct PlugWizard: View {
                     .allowsHitTesting(false)
             }
         }
+    }
+
+    /// Shown after "Describe it" filled the wizard.
+    private func filledBanner(_ n: Int) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "sparkles")
+                .foregroundStyle(Palette.amberInk)
+            Text("Filled from your description. \(n) \(n == 1 ? "pin is" : "pins are") marked Guess. Check each one, then save.")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.text)
+            Spacer(minLength: 0)
+            Button {
+                filledCount = nil
+            } label: {
+                Image(systemName: "xmark").foregroundStyle(Palette.nameText)
+            }
+            .accessibilityLabel("Dismiss")
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.selectedFill))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.amberInk, lineWidth: 1))
     }
 
     /// The current shape, with a button to pick another.
@@ -455,6 +529,10 @@ struct PlugWizard: View {
                     c.name = name
                     c.displayName = name
                 }
+                if d.notesChanged {
+                    let notes = (d.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    c.description = notes.isEmpty ? nil : notes
+                }
             }
             store.stampNets(d.validStamps)
             store.clearDraft()
@@ -462,6 +540,8 @@ struct PlugWizard: View {
         } else {
             var c = d.connector()
             c.name = name
+            let notes = (d.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !notes.isEmpty { c.description = notes }
             if let id = store.addPlug(c, toHarness: harnessID) {
                 store.stampNets(d.validStamps)
                 store.clearDraft()

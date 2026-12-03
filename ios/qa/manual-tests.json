@@ -1,6 +1,6 @@
 {
   "title": "Harness Builder Test Run",
-  "updated": "Updated 2026-11-25 for the first full pre-archive run (Version 1.0, Build 1). Covers everything shipped so far, including the Build with AI assistant, iPad and iOS 17. Results cleared.",
+  "updated": "Updated 2026-12-02 for plug from text (Describe it in the wizard, K27 to K33). Earlier checks unchanged from the Version 1.0, Build 1 run.",
   "sections": [
     {
       "k": "A",
@@ -854,6 +854,48 @@
       "title": "Restore the wrong file",
       "steps": "In Settings tap Restore and choose a file that is not a backup (a photo or a PDF).",
       "expected": "A clear message says it isn't a Harness Builder backup, and nothing changes."
+    },
+    {
+      "id": "K27",
+      "title": "Describe it hidden without a key",
+      "steps": "Remove your key in Settings. Tap + to add a plug, then open an existing plug and tap Edit.",
+      "expected": "The shape picker has no \"Describe it instead\" card, and the pin editor has no \"Describe it\" button."
+    },
+    {
+      "id": "K28",
+      "title": "Describe a new plug",
+      "steps": "With a key saved, tap +, then \"Describe it instead\". Type: \"Gray square 4-pin by the thermostat housing. Top row green/white, black. Bottom row I think yellow, then red with a blue stripe.\" Tap Fill the wizard (accept the first-use notice if it appears).",
+      "expected": "The wizard opens on Square 4-pin with a name, the Notes field showing the location, and pins 1-4 GRN/WHT, BLK, YEL, RED/BLU. The banner says 4 pins are marked Guess. Each pin's confidence is Low. Nothing is on the canvas until you tap Add to harness."
+    },
+    {
+      "id": "K29",
+      "title": "The assistant asks when unclear",
+      "steps": "Tap +, Describe it instead, and type only \"4 pin plug, green, black, yellow, red\".",
+      "expected": "Either the plug fills (and you check it) or \"The assistant asks\" shows one short question with a box to answer. Answering fills the wizard."
+    },
+    {
+      "id": "K30",
+      "title": "Describe pins on an existing plug",
+      "steps": "Open a plug that has some pins set and some empty. Tap Edit, then Describe it. Describe two empty pins only.",
+      "expected": "Only those pins fill and are marked Guess; the name, notes and layout don't change. Nothing is saved until Save changes."
+    },
+    {
+      "id": "K31",
+      "title": "Replacing values asks first",
+      "steps": "In the same plug, tap Describe it and change the color of a pin that already has one (and one empty pin). Try Fill empty only, then repeat and try Replace them too.",
+      "expected": "A red card lists the value it would change (Pin N color: old → new). Fill empty only leaves the set pin alone and fills the empty one. Replace them too changes both."
+    },
+    {
+      "id": "K32",
+      "title": "Rename only when asked",
+      "steps": "Tap Describe it on an existing plug and say \"rename this plug to Injector 1\".",
+      "expected": "The red card lists the name change; Replace them too renames the plug. Describing pins without asking to rename never changes the name."
+    },
+    {
+      "id": "K33",
+      "title": "Notes are saved",
+      "steps": "After K28, tap Add to harness, open the new plug's sheet and expand Notes. Then edit it, change the notes in the wizard, and save.",
+      "expected": "The plug's Notes show the location from the description, and the edited notes after saving."
     }
   ]
 }

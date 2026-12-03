@@ -25,6 +25,8 @@ struct PlugPreview: View {
 }
 
 struct ShapePicker: View {
+    /// Opens "Describe it" (only offered for a new plug when a key is saved).
+    var onDescribe: (() -> Void)? = nil
     let onPick: (ShapeDef) -> Void
     private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
@@ -46,6 +48,30 @@ struct ShapePicker: View {
                     .font(.system(size: 13))
                     .foregroundStyle(Palette.nameText)
                     .padding(.bottom, 8)
+                if let onDescribe {
+                    Button(action: onDescribe) {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "sparkles")
+                                .foregroundStyle(Palette.amberInk)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Describe it instead")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Palette.text)
+                                Text("Say what you see: shape, pin count, colors row by row. The assistant fills the wizard and you check it.")
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Palette.nameText)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").foregroundStyle(Palette.nameText)
+                        }
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.bg))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.amberInk.opacity(0.5), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 8)
+                }
                 LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(ShapeCatalog.all, id: \.key) { d in
                         Button {

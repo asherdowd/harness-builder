@@ -18,9 +18,9 @@ with plugs branching off, pan and pinch zoom) is the product.
 | `Drawing/` | Palette, geometry, plug silhouettes and pin dots, wire color swatches, role symbols |
 | `Canvas/` | Trunk layout and the pan/zoom canvas (grid, selection, move buttons) |
 | `Sheets/` | Plug sheet, pinout, Add a harness, harness menu, link picker, export sheet, Check this harness, Settings, assistant review screen |
-| `Wizard/` | Add/edit plug wizard (shape picker, pin editor, draft model, wire picker for "Connects to") |
+| `Wizard/` | Add/edit plug wizard (shape picker, pin editor, draft model, wire picker for "Connects to", Describe it sheet) |
 | `Export/` | PDF, PNG, SVG and CSV export |
-| `AI/` | Build with AI: the change format (`AIProposal`), the checker and previewer (`ProposalEngine`), the Anthropic client and tool (`AnthropicClient`, `AIContext`), the chat session, model list, Settings key section and Keychain key storage |
+| `AI/` | Build with AI: the change format (`AIProposal`), the checker and previewer (`ProposalEngine`), the Anthropic client and tool (`AnthropicClient`, `AIContext`), the chat session, plug from text (`PlugDescriber`, `PlugDescribeSession`), model list, Settings key section and Keychain key storage |
 | `Views/` | The assistant panel (edge tab on the main screen) and sheet sizing helpers |
 | `Resources/Templates.json` | Bundled example harnesses (cleaned, see below) |
 | `MainView.swift` | Header, tabs, first-open card, and the single bottom sheet that swaps content |

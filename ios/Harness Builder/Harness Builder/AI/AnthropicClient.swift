@@ -72,6 +72,28 @@ struct AnthropicClient {
         return try Self.parse(data)
     }
 
+    /// Asks with a different single tool (the wizard's fill_plug). Returns the
+    /// reply's text and the tool's raw input, if the assistant called it.
+    func askTool(system: String, messages: [AIMessage], tool: [String: Any], toolName: String) async throws -> (text: String, input: Data?) {
+        let body: [String: Any] = [
+            "model": model,
+            "max_tokens": 4096,
+            "system": system,
+            "messages": messages.map { ["role": $0.role.rawValue, "content": $0.text] },
+            "tools": [tool],
+            "tool_choice": ["type": "auto"],
+        ]
+        let data = try await post(try urlRequest(body: body))
+        return try Self.parseTool(data, toolName: toolName)
+    }
+
+    /// The client for the key and model saved in Settings, or nil without a key.
+    static func fromSettings() -> AnthropicClient? {
+        guard let key = KeychainStore().read() else { return nil }
+        let model = AIModels.resolve(UserDefaults.standard.string(forKey: AIModels.storageKey) ?? AIModels.defaultID)
+        return AnthropicClient(key: key, model: model)
+    }
+
     /// A tiny request to check the key and model work.
     func testKey() async throws {
         let body: [String: Any] = ["model": model, "max_tokens": 1,
@@ -147,6 +169,30 @@ struct AnthropicClient {
             }
         }
         return AIReply(text: text.joined(separator: "\n\n"), proposal: proposal)
+    }
+
+    /// Text plus the raw input of the named tool, if it was called.
+    static func parseTool(_ data: Data, toolName: String) throws -> (text: String, input: Data?) {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let content = root["content"] as? [[String: Any]]
+        else { throw AIError.unreadable("not a message") }
+
+        var text: [String] = []
+        var input: Data?
+        for block in content {
+            switch block["type"] as? String {
+            case "text":
+                if let t = block["text"] as? String, !t.isEmpty { text.append(t) }
+            case "tool_use":
+                guard block["name"] as? String == toolName, let raw = block["input"] else { continue }
+                if root["stop_reason"] as? String == "max_tokens" { throw AIError.tooLong }
+                input = try? JSONSerialization.data(withJSONObject: raw)
+                if input == nil { throw AIError.unreadable("the tool input wasn't JSON") }
+            default:
+                continue
+            }
+        }
+        return (text.joined(separator: "\n\n"), input)
     }
 
     static func error(status: Int, data: Data, retryAfter: Int?) -> AIError {

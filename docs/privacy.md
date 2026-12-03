@@ -18,9 +18,10 @@ If you export a PDF, PNG, SVG, CSV or backup file, or share it from the share sh
 
 The assistant is off until you add your own Anthropic API key in Settings. Without a key, the app sends nothing anywhere.
 
-When you have added a key and you send a message in the assistant:
+When you have added a key and you send a message in the assistant, or use Describe it in the plug wizard:
 
 - The app sends your message, the contents of the harness you have open (its plugs, pins, wire colors, functions, gauges, notes and connections), your recent messages in that conversation, and the names of plugs on your other harnesses to Anthropic's API at api.anthropic.com. Your other harnesses' pin details are not sent.
+- With Describe it, the app sends what you type and, when you describe pins on a plug that is already in the wizard, that plug's name, notes and pins. Nothing else is sent, and nothing is saved until you check the pins and tap Save.
 - The request uses your own key, so Anthropic bills your Anthropic account. We never see your key, your messages or the replies.
 - Anthropic processes the request under its own terms and privacy policy: <https://www.anthropic.com/legal/privacy>. We do not control how Anthropic handles it.
 - The assistant only proposes changes. Nothing changes in your harness until you review and apply it, and you can undo the last applied change.

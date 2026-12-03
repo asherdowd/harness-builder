@@ -163,8 +163,22 @@ saves an undo snapshot first (`ai-undo.json`) and refuses a stale preview;
 `undoAI` is only offered while the data is exactly as the AI left it, and an
 Undo banner stays until dismissed.
 
-Still to build (issue #27): plug-from-text in the wizard, the test-run
-placeholder that steps pin by pin, and retry with Sonnet.
+**Plug from text (built on branch `ios-plug-from-text`, not yet built in
+Xcode or merged):** "Describe it instead" on the shape picker and "Describe
+it" in the pin editor, shown only with a key. The user types what they see;
+the assistant answers with its own `fill_plug` tool (`AI/PlugDescriber.swift`,
+separate from the chat's `propose_changes`), and the prompt carries the
+data-entry rules. `PlugDescriber.build` checks the answer and fills the
+wizard draft; nothing is saved until the user taps Add or Save. Every pin it
+fills is marked Guess. On a plug already in the wizard the layout stays, the
+name changes only if the user asks, notes go in the plug's Notes, and any
+value that would be replaced is listed with "Fill empty only" or "Replace
+them too". One retry with the app's complaint, like the chat
+(`AI/PlugDescribeSession.swift`, `Wizard/DescribePlugSheet.swift`). The draft
+now carries notes (`PlugDraft.notes`).
+
+Still to build (issue #27): the test-run placeholder that steps pin by pin,
+and retry with Sonnet.
 
 **Working rules for this project:** ask before adding any feature that was
 not discussed; do not refactor unless discussed; check and report everywhere
