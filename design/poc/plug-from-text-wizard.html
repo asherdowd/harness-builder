@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plug from text wizard (POC)</title>
+<style>
+:root{--bg-neutral:#eceae4;--fill-ghost-selected:rgba(0,0,0,.12);--text-secondary:#5f5e5a;--border:#b9b6ad;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg-neutral:#22252b;--fill-ghost-selected:rgba(255,255,255,.16);--text-secondary:#a4a8b0;--border:#4a515c}body{background:#15171b;color:#eee}}
+body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:16px;max-width:420px}
+h1{font-size:17px;font-weight:600;margin:0 0 4px}
+.note{font-size:13px;color:var(--text-secondary);margin:0 0 12px}
+button{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<h1>Plug from text: wizard flow (#27)</h1>
+<p class="note">HTML proof of concept, 2026-12-02. Two tabs: describing a new plug, and describing pins on an existing plug (with the warning before replacing values already set). Tap "Fill" twice: the first tap types a sample. Not app code.</p>
+<style>
+.ph{background:#15181d;border-radius:22px;padding:14px;color:#fff;font-size:13px;line-height:1.45}
+.ph .t{font-size:18px;font-weight:500;margin:2px 0}
+.ph .m{color:#8b93a1}
+.ph .card{background:#20252d;border-radius:12px;padding:12px;margin-top:10px}
+.ph .btn{display:block;width:100%;text-align:center;border-radius:12px;padding:11px;font-weight:500;cursor:pointer;border:0;font-size:14px;margin-top:8px}
+.ph .amb{background:#e2a355;color:#2a1a04}
+.ph .chip{background:#2b313a;color:#fff}
+.ph .lnk{color:#e8b25c;cursor:pointer;font-weight:500}
+.pg{display:grid;gap:6px;margin-top:8px}
+.pin{background:#262b33;border-radius:9px;padding:6px 4px;text-align:center;cursor:pointer;border:1.5px solid transparent}
+.sw{display:flex;height:12px;border-radius:3px;overflow:hidden;margin:3px auto;width:30px;border:.5px solid #555}
+.gs{font-size:11px;color:#e8b25c}
+</style>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:12px;">
+<div style="display:flex;gap:6px;margin-bottom:10px;">
+<button id="mNew" style="flex:1">New plug</button>
+<button id="mEdit" style="flex:1">Editing a plug</button>
+</div>
+<div class="ph" id="ph"></div>
+</div>
+<script>
+const C={BLK:'#0d0d0d',WHT:'#f4f2ec',RED:'#c9372c',BLU:'#2f6fd6',GRN:'#3c9548',YEL:'#e8c332',ORN:'#e08a2e',BRN:'#6b4630',PNK:'#e493b3',GRY:'#8b9096'};
+const NM={BLK:'Black',WHT:'White',RED:'Red',BLU:'Blue',GRN:'Green',YEL:'Yellow',ORN:'Orange',BRN:'Brown',PNK:'Pink',GRY:'Gray'};
+const lab=c=>c?c.split('/').map(t=>NM[t]).join(' / '):'No color';
+const sw=c=>{if(!c)return '<div class="sw" style="border-style:dashed"></div>';const [a,b]=c.split('/');return `<div class="sw"><div style="flex:1;background:${C[a]}"></div>${b?`<div style="flex:1;background:${C[b]}"></div>`:''}</div>`};
+let mode='new',step='pick',sel=0,pins=[],text='',name='',notes='',asked=0;
+const ph=document.getElementById('ph');
+const NEWTXT='Gray square 4-pin by the thermostat housing. Top row green/white, black. Bottom row I think yellow, then red with a blue stripe.';
+const EDITTXT='Pin 1 is actually brown. Pin 3 is blue, pin 4 green, pin 6 is black/white.';
+const existing=[{c:'RED',f:'12V feed',conf:'High'},{c:'BLK',f:'Ground',conf:'High'},{c:null},{c:null},{c:null},{c:null}];
+function grid(cols){return `<div class="pg" style="grid-template-columns:repeat(${cols},1fr)">`+pins.map((p,i)=>`<div class="pin" data-i="${i}" style="${i==sel?'border-color:#e2a355':''}"><div class="m" style="font-size:11px">${i+1}</div>${sw(p.c)}${p.conf=='Low'?'<div class="gs">Guess</div>':'<div class="gs" style="color:transparent">.</div>'}</div>`).join('')+'</div>'}
+function pinCard(){const p=pins[sel];return `<div class="card"><div style="font-weight:500">Pin ${sel+1}</div><div class="m">Color: <span style="color:#fff">${lab(p.c)}</span></div><div class="m">Function: <span style="color:#fff">${p.f||'Not labeled'}</span></div><div class="m">Confidence: <span style="color:${p.conf=='Low'?'#e8b25c':'#fff'}">${p.conf=='Low'?'Guess (Low)':p.conf||'High'}</span></div></div>`}
+function render(){let h='';
+if(mode=='new'&&step=='pick'){h=`<div class="t">What kind of plug?</div><div class="m">Pick the shape that matches the real one. The pin layout follows.</div>
+<div class="card" id="goDesc" style="cursor:pointer;border:1px solid #e2a35566"><div style="font-weight:500">Describe it instead <span class="m" style="font-weight:400">· uses your Anthropic key</span></div><div class="m">Say what you see: shape, pin count, colors row by row. The assistant fills the wizard and you check it.</div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">${['Square 4-pin','Rectangular block','Round 3-blade','Inline'].map(s=>`<div class="card" style="margin:0;text-align:center;opacity:.8">${s}</div>`).join('')}</div>`}
+else if(step=='desc'||step=='busy'||step=='ask'){const nw=mode=='new';h=`<div class="m lnk" id="back">‹ ${nw?'Shapes':'Back to plug'}</div><div class="t">Describe ${nw?'the plug':'the pins'}</div><div class="m">${nw?'Shape, number of pins, and each row left to right with the locking tab toward you.':'Say which pins to set. Pins you already set are not changed without asking.'}</div>
+<div class="card" style="min-height:70px">${text?text:'<span class="m">Type here…</span>'}</div>
+${step=='ask'?`<div class="card"><div class="gs" style="font-size:12px">The assistant asks</div>Is the plug 2 rows of 2, or one row of 4?</div><div style="display:flex;gap:6px"><button class="btn chip" id="ans">2 rows of 2</button></div>`:''}
+${step=='busy'?'<div class="m" style="margin-top:10px;text-align:center">Thinking…</div>':`<button class="btn amb" id="send">Fill the ${nw?'wizard':'pins'}</button>`}
+<div class="m" style="font-size:11px;margin-top:8px">What you type and this plug go to Anthropic with your key.</div>`}
+else if(step=='editor'||step=='warn'){const nw=mode=='new';const filled=pins.filter(p=>p.conf=='Low').length;
+h=`<div class="t">${nw?'Square 4-pin':'Edit plug'}</div>
+${filled?`<div class="card" style="background:#3a2c14;border:1px solid #e2a355"><b>Filled from your description.</b> ${filled} pins are marked Guess. Check each one, then save. <span class="lnk" id="redo">Describe again</span></div>`:''}
+${step=='warn'?`<div class="card" style="background:#3b1d1a;border:1.5px solid #e2574c"><b>This would change 1 pin you already set</b><div class="m" style="color:#f0c4bf">Pin 1: Red → Brown</div><div style="display:flex;gap:6px"><button class="btn chip" id="emptyOnly">Fill empty pins only</button><button class="btn amb" id="replace">Replace it too</button></div></div>`:''}
+<div class="m" style="margin-top:10px">Name</div><div class="card" style="margin-top:4px">${name}</div>
+${notes?`<div class="m" style="margin-top:8px">Notes</div><div class="card" style="margin-top:4px">${notes}</div>`:''}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span class="m">Tap a pin, then set its wire</span>${!nw&&step!='warn'?'<span class="lnk" id="goDesc2">Describe it</span>':''}</div>
+${grid(nw?2:3)}${pinCard()}
+<button class="btn amb">${nw?'Add to harness':'Save changes'}</button>`}
+ph.innerHTML=h;bind()}
+function bind(){const q=id=>document.getElementById(id);
+q('goDesc')&&(q('goDesc').onclick=()=>{step='desc';text='';render()});
+q('goDesc2')&&(q('goDesc2').onclick=()=>{step='desc';text='';render()});
+q('back')&&(q('back').onclick=()=>{step=mode=='new'?'pick':'editor';render()});
+q('redo')&&(q('redo').onclick=()=>{step='desc';render()});
+q('send')&&(q('send').onclick=()=>{if(!text){text=mode=='new'?NEWTXT:EDITTXT;render();return}step='busy';render();setTimeout(()=>{if(mode=='new'&&!asked){asked=1;step='ask';render();return}fill()},900)});
+q('ans')&&(q('ans').onclick=()=>{step='busy';render();setTimeout(fill,700)});
+q('emptyOnly')&&(q('emptyOnly').onclick=()=>{apply(false)});
+q('replace')&&(q('replace').onclick=()=>{apply(true)});
+document.querySelectorAll('.pin').forEach(e=>e.onclick=()=>{sel=+e.dataset.i;render()})}
+let pending=null;
+function fill(){if(mode=='new'){name='Thermostat housing plug';notes='Gray housing, by the thermostat housing.';pins=[{c:'GRN/WHT',conf:'Low'},{c:'BLK',conf:'Low'},{c:'YEL',conf:'Low'},{c:'RED/BLU',conf:'Low'}];sel=0;step='editor';render()}
+else{pending={0:'BRN',2:'BLU',3:'GRN',5:'BLK/WHT'};step='warn';render()}}
+function apply(all){Object.entries(pending).forEach(([i,c])=>{i=+i;if(pins[i].c&&!all)return;pins[i]={...pins[i],c,conf:'Low'}});pending=null;step='editor';render()}
+function reset(){asked=0;sel=0;text='';if(mode=='new'){step='pick';pins=[];name='';notes=''}else{step='editor';name='EH-07 Injector plug';notes='';pins=existing.map(p=>({...p}))}
+document.getElementById('mNew').style.background=mode=='new'?'var(--fill-ghost-selected)':'';document.getElementById('mEdit').style.background=mode=='edit'?'var(--fill-ghost-selected)':'';render()}
+document.getElementById('mNew').onclick=()=>{mode='new';reset()};
+document.getElementById('mEdit').onclick=()=>{mode='edit';reset()};
+reset();
+</script>
+</body>
+</html>
