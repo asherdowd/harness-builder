@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wire paths, small harness (POC)</title>
+<style>
+:root{--bg-neutral:#eceae4;--fill-ghost-selected:rgba(0,0,0,.12);--text-secondary:#5f5e5a;--border:#b9b6ad;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg-neutral:#22252b;--fill-ghost-selected:rgba(255,255,255,.16);--text-secondary:#a4a8b0;--border:#4a515c}body{background:#15171b;color:#eee}}
+body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:16px;max-width:420px}
+h1{font-size:17px;font-weight:600;margin:0 0 4px}
+.note{font-size:13px;color:var(--text-secondary);margin:0 0 12px}
+button{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<h1>Wire paths: small harness (#29)</h1>
+<p class="note">HTML proof of concept, 2026-12-02. Tap an amber pin to trace its wire. Modes: Off, Selected wire, All linked. Not app code.</p>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:12px;">
+<div style="display:flex;gap:6px;margin-bottom:10px;" id="seg">
+<button data-m="off" style="flex:1">Off</button>
+<button data-m="sel" style="flex:1">Selected wire</button>
+<button data-m="all" style="flex:1">All linked</button>
+</div>
+<svg id="cv" viewBox="0 0 340 520" width="100%" style="display:block;border-radius:10px;background:#12151a"></svg>
+<p id="cap" style="font-size:13px;color:var(--text-secondary);margin:10px 2px 0;min-height:20px;">Tap an amber pin.</p>
+</div>
+<script>
+const C={BLK:'#0d0d0d',WHT:'#f4f2ec',RED:'#c9372c',BLU:'#2f6fd6',GRN:'#3c9548',YEL:'#e8c332',ORN:'#e08a2e',BRN:'#6b4630',PNK:'#e493b3',GRY:'#8b9096'};
+const N={BLK:'Black',WHT:'White',RED:'Red',BLU:'Blue',GRN:'Green',YEL:'Yellow',ORN:'Orange',BRN:'Brown',PNK:'Pink',GRY:'Gray'};
+const plugs=[
+{id:'EH-01',y:62,pins:['BLK','GRN/WHT',null,'YEL']},
+{id:'EH-02',y:142,pins:['RED','BRN','GRY']},
+{id:'EH-03',y:222,pins:['BLU/BLK','WHT']},
+{id:'EH-04',y:302,pins:['ORN','PNK','GRN/WHT','BLK']},
+{id:'EH-05',y:382,pins:['YEL','RED',null]},
+{id:'EH-06',y:462,pins:['GRY','BLU/BLK']}];
+const nets=[['EH-01',1,'EH-04',2],['EH-02',0,'EH-05',1],['EH-03',0,'EH-06',1],['EH-01',3,'EH-05',0],['EH-01',0,'EH-04',3]];
+const lanes=[-4.5,-1.5,1.5,4.5,0];
+const TX=170,BW=84,BH=34,SP=17;
+let mode='sel',sel=null;
+const svg=document.getElementById('cv');
+function geo(p,i){const left=i%2==0;const cx=left?72:268;const n=p.pins.length;const x0=cx-(n-1)*SP/2;return{left,cx,pins:p.pins.map((c,k)=>({x:x0+k*SP,y:p.y,c}))}}
+const G=plugs.map(geo);
+function pinAt(id,k){const i=plugs.findIndex(p=>p.id==id);return{g:G[i],p:G[i].pins[k],i}}
+function netOf(id,k){return nets.findIndex(n=>(n[0]==id&&n[1]==k)||(n[2]==id&&n[3]==k))}
+function route(n,li){const a=pinAt(n[0],n[1]),b=pinAt(n[2],n[3]);const lx=TX+lanes[li];const ya=a.p.y+BH/2+5+li*2.2,yb=b.p.y+BH/2+5+li*2.2;return `M${a.p.x},${a.p.y} L${a.p.x},${ya} L${lx},${ya} L${lx},${yb} L${b.p.x},${yb} L${b.p.x},${b.p.y}`}
+function wire(d,code,anim){const [m,s]=code.split('/');let o='';const len=900;const st=anim?`stroke-dasharray:${len};stroke-dashoffset:${len};animation:dr .7s ease-out forwards`:'';if(m=='BLK'||m=='BRN')o+=`<path d="${d}" fill="none" stroke="#7c8794" stroke-width="4" stroke-linejoin="round" style="${st}"/>`;o+=`<path d="${d}" fill="none" stroke="${C[m]}" stroke-width="2.6" stroke-linejoin="round" style="${st}"/>`;if(s)o+=`<path d="${d}" fill="none" stroke="${C[s]}" stroke-width="2.6" stroke-dasharray="3 7" stroke-linejoin="round" ${anim?'style="opacity:0;animation:fi .3s .6s forwards"':''}/>`;return o}
+function draw(){let s='<style>@keyframes dr{to{stroke-dashoffset:0}}@keyframes fi{to{opacity:1}}</style>';
+for(let x=0;x<340;x+=20)s+=`<line x1="${x}" y1="0" x2="${x}" y2="520" stroke="#252b34" stroke-opacity=".65" stroke-width=".5"/>`;
+for(let y=0;y<520;y+=20)s+=`<line x1="0" y1="${y}" x2="340" y2="${y}" stroke="#252b34" stroke-opacity=".65" stroke-width=".5"/>`;
+s+=`<rect x="${TX-9}" y="20" width="18" height="480" rx="9" fill="#262b33" stroke="#4a515c"/>`;
+plugs.forEach((p,i)=>{const g=G[i];const ex=g.left?g.cx+BW/2:g.cx-BW/2;s+=`<line x1="${ex}" y1="${p.y}" x2="${TX+(g.left?-9:9)}" y2="${p.y}" stroke="#565e6a" stroke-width="5"/>`});
+const show=mode=='all'?nets.map((n,i)=>i):(mode=='sel'&&sel!=null&&netOf(sel[0],sel[1])>=0?[netOf(sel[0],sel[1])]:[]);
+plugs.forEach((p,i)=>{const g=G[i];const lit=show.some(k=>nets[k][0]==p.id||nets[k][2]==p.id);s+=`<rect x="${g.cx-BW/2}" y="${p.y-BH/2}" width="${BW}" height="${BH}" rx="6" fill="#1b1f26" stroke="${lit?'#e2a355':'#7c8794'}" stroke-width="${lit?1.6:1}"/><text x="${g.cx}" y="${p.y-BH/2-6}" text-anchor="middle" font-size="11" fill="#8b93a1">${p.id}</text>`});
+show.forEach(k=>{s+=wire(route(nets[k],k),pinAt(nets[k][0],nets[k][1]).p.c,mode=='sel')});
+plugs.forEach((p,i)=>G[i].pins.forEach((q,k)=>{const on=sel&&sel[0]==p.id&&sel[1]==k;if(q.c)s+=`<circle data-p="${p.id}|${k}" cx="${q.x}" cy="${q.y}" r="${on?6.5:5.5}" fill="#e2a355" stroke="${on?'#fff':'#0d0f12'}" stroke-width="${on?2:1.5}" style="cursor:pointer"/>`;else s+=`<circle cx="${q.x}" cy="${q.y}" r="5" fill="none" stroke="#454c56" stroke-dasharray="2 2"/>`}));
+svg.innerHTML=s;
+document.querySelectorAll('#seg button').forEach(b=>b.style.background=b.dataset.m==mode?'var(--fill-ghost-selected)':'');
+const cap=document.getElementById('cap');
+if(sel){const q=pinAt(sel[0],sel[1]).p;const k=netOf(sel[0],sel[1]);const nm=q.c.split('/').map(t=>N[t]).join(' / ');if(k<0)cap.textContent=`${sel[0]} pin ${sel[1]+1} · ${nm} · not linked`;else{const n=nets[k];const o=n[0]==sel[0]&&n[1]==sel[1]?[n[2],n[3]]:[n[0],n[1]];cap.textContent=`${sel[0]} pin ${sel[1]+1} → ${o[0]} pin ${o[1]+1} · ${nm}`}}
+else cap.textContent=mode=='all'?'Showing every linked wire.':'Tap an amber pin.'}
+svg.addEventListener('click',e=>{const d=e.target.dataset&&e.target.dataset.p;if(!d)return;const [id,k]=d.split('|');sel=sel&&sel[0]==id&&sel[1]==+k?null:[id,+k];if(mode=='off')mode='sel';draw()});
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
+draw();
+</script>
+</body>
+</html>
