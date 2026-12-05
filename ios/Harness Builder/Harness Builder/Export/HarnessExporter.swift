@@ -36,8 +36,8 @@ enum HarnessExporter {
     nonisolated static let rowH: CGFloat = 22
     nonisolated static let headH: CGFloat = 34
 
-    /// Keeps PNGs inside what the renderer handles reliably.
-    private static let maxPixels: CGFloat = 10000
+    /// Keeps PNGs inside what the renderer handles reliably. `pngData()` returns nil above about 8192 pixels tall.
+    private static let maxPixels: CGFloat = 8192
 
     /// `wirePaths` draws linked wires in their colors on the PDF, PNG and SVG drawings.
     static func export(_ harnesses: [Harness], includeTable: Bool, format: Format, allHarnesses: [Harness]? = nil, style: ExportStyle = .dark, wirePaths: Bool = false) throws -> [URL] {
