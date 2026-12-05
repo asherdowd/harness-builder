@@ -205,7 +205,8 @@ every iOS change has to be built in Xcode on the Mac before it counts as
 working.
 
 **Linked wires (#28, #29; on branch `ios-wire-links`, stacked on
-`ios-plug-from-text`, not yet built in Xcode or merged):**
+`ios-plug-from-text`; builds with Xcode 27.2 and all 356 unit tests pass as
+of 2026-12-05; manual checks and the merge still to do):**
 - #28: in the plug sheet's wire list, a wire on the same wire as another pin
   (same net and net type, what "Same wire continues at" lists) shows a link
   icon. Tapping a destination under "Same wire continues at" opens that plug
@@ -221,6 +222,9 @@ working.
   faded); the choice is remembered (`wirePathMode`). Exports (PDF, PNG, SVG)
   draw all linked wires unless "Draw linked wires in their colors" is turned
   off in the export sheet.
+- Fixed on this branch: PNG export is capped at 8192 pixels tall (was
+  10000). `pngData()` returns nil above about 8192, so big harnesses with the
+  wire table failed to export as PNG. This bug is also in 1.0 (build 1).
 
 ## Suggested next step
 
