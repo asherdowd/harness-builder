@@ -1,0 +1,61 @@
+# Design: proofs of concept and decisions
+
+HTML proofs of concept and the decisions made from them. The pages in `poc/` are standalone: open them in any browser (double-click, or Safari on the iPhone). They are mockups, not app code.
+
+This folder is not under `docs/`, so GitHub Pages does not publish it.
+
+## Proofs of concept
+
+| Page | For | Made | Outcome |
+| - | - | - | - |
+| [`poc/plug-from-text-wizard.html`](poc/plug-from-text-wizard.html) | #27 plug from text | 2026-12-02 | Approved; built on `ios-plug-from-text` |
+| [`poc/wire-paths-small.html`](poc/wire-paths-small.html) | #29 wire paths | 2026-12-02 | Design liked |
+| [`poc/wire-paths-busy.html`](poc/wire-paths-busy.html) | #29, 12 plugs, about 24 links | 2026-12-02 | Design liked; fading added for All linked |
+| [`poc/wire-paths-maxed.html`](poc/wire-paths-maxed.html) | #29, 444 pins, 222 links | 2026-12-02 | Selected wire holds up; All linked is texture only |
+
+## Decisions
+
+### #27 Plug from text (built on `ios-plug-from-text`)
+Decided:
+- Scope now: plug from text only. The pin-by-pin test-run placeholder and retry with Sonnet come later.
+- The answer fills the wizard; nothing is saved until the user taps Add or Save.
+- Every pin it fills is marked Guess (confidence Low). No change to the confidence format.
+- Works for new plugs and when editing. When editing, the layout stays, empty fields fill without asking, and values already set are listed with "Fill empty only" or "Replace them too".
+- Notes are kept: location and identifying details go into the plug's Notes (the draft now carries notes).
+- The plug is renamed only when the user asks.
+- Its own `fill_plug` tool; the chat's `propose_changes` is unchanged.
+- The prompt carries the data-entry rules (rows left to right, locking tab toward the viewer, top/bottom as row 1/row 2, explicit rows beat shape defaults, ask when unclear).
+
+Changed from the mockup: the "would change values you already set" warning shows in the describe sheet, not on the editor screen.
+
+### #28 Link icon and jump to linked wire (built on `ios-wire-links`)
+Decided:
+- The icon shows for "same wire" links only (same net and net type), not "same job" matches.
+- Plug sheet only; exports unchanged.
+- Jumping from "Same wire continues at" opens the other plug with that wire selected, scrolled to the middle, and flashed for about a second. Whole-plug jumps select nothing.
+
+### #29 Wire paths (built on `ios-wire-links`)
+Decided:
+- Modes: Off, Selected wire, All linked wires, from a menu in the top bar next to Fit all. The choice is remembered.
+- In All linked, picking a wire makes it thicker and fades the rest.
+- Wires that continue on another harness run to the bottom of the trunk and end in a stub labeled with that harness.
+- Exports (PDF, PNG, SVG) draw linked wires, with a switch in the export sheet to leave them out (on by default).
+- Real colors; stripes as dashes; black and brown get a light outline.
+
+Made while building (open to change): the selected wire is picked from a plug's wire list, not by tapping pins on the canvas (pins are small on big plugs).
+
+Open:
+- Very busy harnesses: widen the trunk with the wire count, bundle wires in the trunk, or cap All linked.
+- Performance with a couple of hundred two-tone paths on an older iPhone (QA check K42).
+- "Same job" links: not drawn for now.
+- Light-appearance colors for the outline.
+
+## Not yet in GitHub issues
+Logged in the Claude project's `claude/next-session-reminders.md`; these still need issues:
+- **Crash on launch rejection (1.0, build 1):** couldn't reproduce on iPhone 16e (iOS 27.2) or the iPadOS 27 simulator; crash log requested from App Review.
+- **Host the privacy policy on the Sprightwise website** (decided as a to-do): then update the Privacy Policy URL in App Store Connect; the repo could go private afterwards.
+- **Bring in the Civic data files** and decide what "working" means (web app, iOS import, or both).
+- **Proposed, not decided:** performance tests (XCTest `measure` on a maxed-out harness; optional launch-time UI test target).
+- **Proposed, not decided:** remove the personal name from the repo (two Xcode file headers and the name list in `TemplateTests.swift`).
+
+Settled facts: Mac (Apple silicon) and Apple Vision Pro availability are off in App Store Connect.

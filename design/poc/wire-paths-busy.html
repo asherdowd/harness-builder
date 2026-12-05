@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wire paths, busy harness (POC)</title>
+<style>
+:root{--bg-neutral:#eceae4;--fill-ghost-selected:rgba(0,0,0,.12);--text-secondary:#5f5e5a;--border:#b9b6ad;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg-neutral:#22252b;--fill-ghost-selected:rgba(255,255,255,.16);--text-secondary:#a4a8b0;--border:#4a515c}body{background:#15171b;color:#eee}}
+body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:16px;max-width:420px}
+h1{font-size:17px;font-weight:600;margin:0 0 4px}
+.note{font-size:13px;color:var(--text-secondary);margin:0 0 12px}
+button{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<h1>Wire paths: busy harness (#29)</h1>
+<p class="note">HTML proof of concept, 2026-12-02. 12 plugs, several large, about 24 linked wires. In All linked, tapping a pin fades the others. Not app code.</p>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:12px;">
+<div style="display:flex;gap:6px;margin-bottom:10px;" id="seg">
+<button data-m="off" style="flex:1">Off</button>
+<button data-m="sel" style="flex:1">Selected</button>
+<button data-m="all" style="flex:1">All linked</button>
+</div>
+<svg id="cv" viewBox="0 0 340 1000" width="100%" style="display:block;border-radius:10px;background:#12151a"></svg>
+<p id="cap" style="font-size:13px;color:var(--text-secondary);margin:10px 2px 0;min-height:20px;">Tap an amber pin.</p>
+</div>
+<script>
+const C={BLK:'#0d0d0d',WHT:'#f4f2ec',RED:'#c9372c',BLU:'#2f6fd6',GRN:'#3c9548',YEL:'#e8c332',ORN:'#e08a2e',BRN:'#6b4630',PNK:'#e493b3',GRY:'#8b9096'};
+const N={BLK:'Black',WHT:'White',RED:'Red',BLU:'Blue',GRN:'Green',YEL:'Yellow',ORN:'Orange',BRN:'Brown',PNK:'Pink',GRY:'Gray'};
+let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const K=Object.keys(C);const rc=()=>{const a=K[Math.floor(R()*10)];if(R()<.45){let b;do{b=K[Math.floor(R()*10)]}while(b==a);return a+'/'+b}return a};
+const spec=[['EH-01',[8,8,8]],['EH-02',[3]],['EH-03',[6,6]],['EH-04',[2,2]],['ECU-A',[9,9,8]],['EH-05',[4]],['EH-06',[5,5]],['EH-07',[2]],['ECU-B',[8,8]],['EH-08',[3,3]],['EH-09',[6,6,6]],['EH-10',[2,2]]];
+const TX=170,SP=11,RS=12;let y=40;
+const plugs=spec.map((s,i)=>{const rows=s[1];const w=Math.max(...rows)*SP+14,h=rows.length*RS+12;y+=h/2;const left=i%2==0;const cx=left?(160-14-w/2-26):(180+14+w/2+26);const pins=[];rows.forEach((n,r)=>{const x0=cx-(n-1)*SP/2;for(let k=0;k<n;k++)pins.push({x:x0+k*SP,y:y-h/2+6+RS/2+r*RS,c:R()<.8?rc():null})});const p={id:s[0],cx,y,w,h,left,pins};y+=h/2+30;return p});
+const nets=[];const used=new Set();
+for(let t=0;t<400&&nets.length<24;t++){const a=Math.floor(R()*12),b=Math.floor(R()*12);if(a==b)continue;const pa=plugs[a].pins,pb=plugs[b].pins;const i=Math.floor(R()*pa.length),j=Math.floor(R()*pb.length);if(!pa[i].c||used.has(a+'.'+i)||used.has(b+'.'+j))continue;used.add(a+'.'+i);used.add(b+'.'+j);pb[j].c=pa[i].c;nets.push([a,i,b,j])}
+const L=nets.length;const lane=k=>TX-11+k*(22/(L-1));
+let mode='sel',sel=null;const svg=document.getElementById('cv');
+function netOf(a,i){return nets.findIndex(n=>(n[0]==a&&n[1]==i)||(n[2]==a&&n[3]==i))}
+function route(k){const n=nets[k];const A=plugs[n[0]],B=plugs[n[2]];const a=A.pins[n[1]],b=B.pins[n[3]];const lx=lane(k);const off=4+(k%8)*1.6;const ya=A.y+A.h/2+off,yb=B.y+B.h/2+off;return `M${a.x},${a.y} L${a.x},${ya} L${lx},${ya} L${lx},${yb} L${b.x},${yb} L${b.x},${b.y}`}
+function wire(k,anim,dim){const d=route(k);const code=plugs[nets[k][0]].pins[nets[k][1]].c;const [m,s]=code.split('/');const op=dim?'.18':'1';const st=anim?'stroke-dasharray:1400;stroke-dashoffset:1400;animation:dr .9s ease-out forwards':'';let o=`<g opacity="${op}">`;if(m=='BLK'||m=='BRN')o+=`<path d="${d}" fill="none" stroke="#7c8794" stroke-width="3" stroke-linejoin="round" style="${st}"/>`;o+=`<path d="${d}" fill="none" stroke="${C[m]}" stroke-width="1.8" stroke-linejoin="round" style="${st}"/>`;if(s)o+=`<path d="${d}" fill="none" stroke="${C[s]}" stroke-width="1.8" stroke-dasharray="2.5 6" stroke-linejoin="round" ${anim?'style="opacity:0;animation:fi .3s .8s forwards"':''}/>`;return o+'</g>'}
+function draw(){let s='<style>@keyframes dr{to{stroke-dashoffset:0}}@keyframes fi{to{opacity:1}}</style>';
+for(let x=0;x<=340;x+=20)s+=`<line x1="${x}" y1="0" x2="${x}" y2="1000" stroke="#252b34" stroke-opacity=".65" stroke-width=".5"/>`;
+for(let yy=0;yy<=1000;yy+=20)s+=`<line x1="0" y1="${yy}" x2="340" y2="${yy}" stroke="#252b34" stroke-opacity=".65" stroke-width=".5"/>`;
+s+=`<rect x="${TX-14}" y="20" width="28" height="${y-10}" rx="14" fill="#262b33" stroke="#4a515c"/>`;
+plugs.forEach(p=>{const ex=p.left?p.cx+p.w/2:p.cx-p.w/2;s+=`<line x1="${ex}" y1="${p.y}" x2="${TX+(p.left?-14:14)}" y2="${p.y}" stroke="#565e6a" stroke-width="5"/>`});
+const selNet=sel?netOf(sel[0],sel[1]):-1;
+let show=[];if(mode=='all')show=nets.map((_,i)=>i);else if(mode=='sel'&&selNet>=0)show=[selNet];
+plugs.forEach((p,i)=>{const lit=selNet>=0&&(nets[selNet][0]==i||nets[selNet][2]==i);s+=`<rect x="${p.cx-p.w/2}" y="${p.y-p.h/2}" width="${p.w}" height="${p.h}" rx="6" fill="#1b1f26" stroke="${lit?'#e2a355':'#7c8794'}" stroke-width="${lit?1.6:1}"/><text x="${p.cx}" y="${p.y-p.h/2-5}" text-anchor="middle" font-size="11" fill="#8b93a1">${p.id}</text>`});
+show.forEach(k=>{if(k!=selNet)s+=wire(k,false,mode=='all'&&selNet>=0)});
+if(show.includes(selNet))s+=wire(selNet,mode=='sel',false);
+plugs.forEach((p,i)=>p.pins.forEach((q,k)=>{const on=sel&&sel[0]==i&&sel[1]==k;if(q.c)s+=`<circle data-p="${i}|${k}" cx="${q.x}" cy="${q.y}" r="${on?5:3.8}" fill="#e2a355" stroke="${on?'#fff':'#0d0f12'}" stroke-width="${on?1.8:1}" style="cursor:pointer"/>`;else s+=`<circle cx="${q.x}" cy="${q.y}" r="3.4" fill="none" stroke="#454c56" stroke-dasharray="1.5 1.5"/>`}));
+svg.innerHTML=s;
+document.querySelectorAll('#seg button').forEach(b=>b.style.background=b.dataset.m==mode?'var(--fill-ghost-selected)':'');
+const cap=document.getElementById('cap');
+if(sel){const q=plugs[sel[0]].pins[sel[1]];const nm=q.c.split('/').map(t=>N[t]).join(' / ');const lab=`${plugs[sel[0]].id} pin ${sel[1]+1}`;if(selNet<0)cap.textContent=`${lab} · ${nm} · not linked`;else{const n=nets[selNet];const o=n[0]==sel[0]&&n[1]==sel[1]?[n[2],n[3]]:[n[0],n[1]];cap.textContent=`${lab} → ${plugs[o[0]].id} pin ${o[1]+1} · ${nm}`}}
+else cap.textContent=mode=='all'?`Showing all ${L} linked wires. Tap a pin to pick one out.`:'Tap an amber pin.'}
+svg.addEventListener('click',e=>{const d=e.target.dataset&&e.target.dataset.p;if(!d)return;const [i,k]=d.split('|').map(Number);sel=sel&&sel[0]==i&&sel[1]==k?null:[i,k];if(mode=='off')mode='sel';draw()});
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
+draw();
+</script>
+</body>
+</html>
