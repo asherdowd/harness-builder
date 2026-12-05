@@ -50,12 +50,12 @@ Open:
 - "Same job" links: not drawn for now.
 - Light-appearance colors for the outline.
 
-## Not yet in GitHub issues
-Logged in the Claude project's `claude/next-session-reminders.md`; these still need issues:
-- **Crash on launch rejection (1.0, build 1):** couldn't reproduce on iPhone 16e (iOS 27.2) or the iPadOS 27 simulator; crash log requested from App Review.
-- **Host the privacy policy on the Sprightwise website** (decided as a to-do): then update the Privacy Policy URL in App Store Connect; the repo could go private afterwards.
-- **Bring in the Civic data files** and decide what "working" means (web app, iOS import, or both).
-- **Proposed, not decided:** performance tests (XCTest `measure` on a maxed-out harness; optional launch-time UI test target).
-- **Proposed, not decided:** remove the personal name from the repo (two Xcode file headers and the name list in `TemplateTests.swift`).
+## Filed as GitHub issues
+These were logged in the Claude project's `claude/next-session-reminders.md` and are now issues:
+- #30 Crash on launch rejection, 1.0 (1)
+- #31 Host the privacy policy on the Sprightwise website
+- #32 Bring in the Civic data files and decide what "working" means
+- #33 Proposal (not decided): performance tests
+- #34 Proposal (not decided): remove the personal name from the repo
 
 Settled facts: Mac (Apple silicon) and Apple Vision Pro availability are off in App Store Connect.
