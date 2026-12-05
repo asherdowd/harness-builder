@@ -199,7 +199,15 @@ with notes from HTML mockups).
 For the iOS app: version 1.0 (build 1) was submitted on 1 December 2026.
 App Review asked for more information (guideline 2.1: a screen recording and
 answers about purpose, setup and external services); those were added to the
-App Review notes and the app was resubmitted the same day. After approval,
-the next work is the rest of issue #27 (plug-from-text first), then #28 and
-#29. For the web app: unchanged, and on hold (Supabase save/load was the
+App Review notes and the app was resubmitted the same day. On 4 December it
+was rejected for a crash on launch, with no crash log; it doesn't reproduce on
+an iPhone 16e (iOS 27.2, TestFlight build) or the iPadOS 27 simulator, and a
+reply asking for the log was sent. Investigation notes and the resubmission
+steps are in the Claude project doc `claude/app-store-review.md`. After
+approval: merge `ios-plug-from-text` and `ios-wire-links` (plug from text,
+#28, #29), then the rest of #27.
+
+How work is done: code is built and tested by Claude Code on the Mac with
+Xcode's tools (`xcrun mcpbridge`), followed from the iPhone with Remote
+Control. Rules for every agent are in `CLAUDE.md`. For the web app: unchanged, and on hold (Supabase save/load was the
 prerequisite for its creation wizard).
