@@ -12,7 +12,7 @@ This folder is not under `docs/`, so GitHub Pages does not publish it.
 | [`poc/wire-paths-small.html`](poc/wire-paths-small.html) | #29 wire paths | 2026-12-02 | Design liked |
 | [`poc/wire-paths-busy.html`](poc/wire-paths-busy.html) | #29, 12 plugs, about 24 links | 2026-12-02 | Design liked; fading added for All linked |
 | [`poc/wire-paths-maxed.html`](poc/wire-paths-maxed.html) | #29, 444 pins, 222 links | 2026-12-02 | Selected wire holds up; All linked is texture only |
-| [`poc/test-run.html`](poc/test-run.html) | #27 test run (later #15, #12) | 2026-12-06 | Waiting for review |
+| [`poc/test-run.html`](poc/test-run.html) | #27 test run (later #15, #12) | 2026-12-06 | Approved (12 V battery icon on the power check) |
 
 ## Decisions
 
@@ -51,7 +51,7 @@ Open:
 - "Same job" links: not drawn for now.
 - Light-appearance colors for the outline.
 
-### #27 Test run (mockup `poc/test-run.html`, not built)
+### #27 Test run (mockup `poc/test-run.html` approved; not built)
 Decided (2026-12-06):
 - Purpose: check continuity as fast as possible while looking at the harness, not the phone.
 - Before each run: a safety warning (power off, never probe airbag/SRS wiring, never touch hybrid/EV high-voltage wiring, continuity mode only, don't bridge pins, the app can't see whether a circuit is live) with "I understand", then "Is the power off?".

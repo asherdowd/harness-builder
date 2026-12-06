@@ -200,6 +200,13 @@ the wire list, and jumping to the linked wire with a highlight (#28); a
 canvas view that draws linked wires in their real colors (#29, exploration,
 with notes from HTML mockups).
 
+**Business direction (owner, 2026-12-06):** may charge in the future, with a
+Pro version (paid features go through Apple's in-app purchase), and possibly
+partner with Pokit later. Plan: move the privacy policy off this repo's
+GitHub Pages (#31), update the Privacy Policy URL in App Store Connect, then
+make the repo private. Once private, the name and commit-history clean-up
+(#34) is less pressing; reconsider it before sharing code with a partner.
+
 ## Suggested next step
 
 For the iOS app: version 1.0 (build 1) was submitted on 1 December 2026.
