@@ -208,6 +208,12 @@ driver layer, a "tested" record on a pin, a test mode that steps through a
 plug pin by pin, and AI logging. Not in version 1. Any table built before
 it (wire table, CSV, test sheet, BOM, calculator) should leave room for a
 measured value: resistance, voltage, and when and how it was measured.
+Meter: Pokit Pro, ordered 2026-12-06 (research, licensing and the list of
+things to test on it are on #12). The driver is written by us from the protocol facts, with
+no dokit code (GPL/LGPL); anything from pokit-watch (MIT) is credited in an
+Acknowledgements screen. **Reminder for the owner:** when the meter is
+bought, get Pokit's spec PDF (D0005250) and read its terms before building
+from it. Test-run design and the later meter flow: `design/README.md`.
 
 **Verification gap:** there is no Swift compiler in the Claude sandbox, so
 every iOS change has to be built in Xcode on the Mac before it counts as
@@ -246,6 +252,13 @@ of 2026-12-05 (Xcode's count; 361 with the test run on `ios-test-run`,
 - Fixed on this branch: PNG export is capped at 8192 pixels tall (was
   10000). `pngData()` returns nil above about 8192, so big harnesses with the
   wire table failed to export as PNG. This bug is also in 1.0 (build 1).
+
+**Business direction (owner, 2026-12-06):** may charge in the future, with a
+Pro version (paid features go through Apple's in-app purchase), and possibly
+partner with Pokit later. Plan: move the privacy policy off this repo's
+GitHub Pages (#31), update the Privacy Policy URL in App Store Connect, then
+make the repo private. Once private, the name and commit-history clean-up
+(#34) is less pressing; reconsider it before sharing code with a partner.
 
 ## Suggested next step
 
