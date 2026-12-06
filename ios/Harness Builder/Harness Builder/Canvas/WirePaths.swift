@@ -192,3 +192,50 @@ struct WirePathLayer: View {
         }
     }
 }
+
+// MARK: - test run
+
+extension WirePaths {
+    /// Where a pin sits on the drawing (world coordinates), or nil when it isn't drawn.
+    static func pinPoint(layout: HarnessLayout, plugID: String, number: Int) -> CGPoint? {
+        guard let item = layout.items.first(where: { $0.id == plugID }) else { return nil }
+        let flat = item.connector.flatPins
+        guard number >= 1, number <= flat.count else { return nil }
+        let target = flat[number - 1].pin
+        // Pins that are exactly alike are matched in order.
+        let nth = flat[..<(number - 1)].filter { $0.pin == target }.count
+        let dots = item.art.pins.filter { $0.pin == target }
+        guard nth < dots.count else { return nil }
+        let dot = dots[nth]
+        return CGPoint(x: layout.shiftX + item.x + dot.x, y: item.y + dot.y)
+    }
+
+    /// The route for one test check: a leg from each of its two pins and the trunk between them.
+    static func checkRoute(layout: HarnessLayout, check: TestCheck) -> WireRoute? {
+        var lines: [[CGPoint]] = []
+        var ys: [CGFloat] = []
+        let laneX = layout.shiftX
+        for ref in [check.a, check.b] {
+            guard let p = pinPoint(layout: layout, plugID: ref.plugID, number: ref.number),
+                  let item = layout.items.first(where: { $0.id == ref.plugID }) else { return nil }
+            let y = item.y + item.height / 2 + 4
+            lines.append([p, CGPoint(x: p.x, y: y), CGPoint(x: laneX, y: y)])
+            ys.append(y)
+        }
+        if let top = ys.min(), let bottom = ys.max(), bottom > top {
+            lines.append([CGPoint(x: laneX, y: top), CGPoint(x: laneX, y: bottom)])
+        }
+        return WireRoute(id: check.wireKey, color: check.color, lines: lines, elsewhere: [], stubEnd: nil, pinCount: 2)
+    }
+}
+
+extension WireRoute {
+    /// The smallest rectangle holding every point of the route.
+    var bounds: CGRect {
+        let pts = lines.flatMap { $0 }
+        guard let first = pts.first else { return .zero }
+        var r = CGRect(origin: first, size: .zero)
+        for p in pts.dropFirst() { r = r.union(CGRect(origin: p, size: .zero)) }
+        return r
+    }
+}

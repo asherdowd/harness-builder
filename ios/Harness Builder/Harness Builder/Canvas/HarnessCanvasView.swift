@@ -178,6 +178,9 @@ struct HarnessCanvasView: View {
     var wireFocus: String? = nil
     /// All harnesses, so a wire that continues elsewhere gets a labeled stub.
     var harnesses: [Harness] = []
+    /// Test run: the check to show. Draws only its wire, pulses its two pins,
+    /// fades the other plugs and zooms to the wire whenever it changes.
+    var testCheck: TestCheck? = nil
 
     @State private var scale: CGFloat = 1
     @State private var offset: CGSize = .zero
@@ -204,10 +207,15 @@ struct HarnessCanvasView: View {
                 .onAppear {
                     viewSize = geo.size
                     fit(layout, in: geo.size, animated: false)
+                    if testCheck != nil { zoomToCheck(layout, in: geo.size) }
                 }
                 .onChange(of: geo.size) { _, newSize in
                     viewSize = newSize
-                    fit(HarnessLayout(connectors: harness.connectors), in: newSize, animated: false)
+                    let l = HarnessLayout(connectors: harness.connectors)
+                    if testCheck != nil { zoomToCheck(l, in: newSize) } else { fit(l, in: newSize, animated: false) }
+                }
+                .onChange(of: testCheck?.id) { _, _ in
+                    zoomToCheck(HarnessLayout(connectors: harness.connectors), in: geo.size)
                 }
                 .onChange(of: fitTick) { _, _ in
                     fit(HarnessLayout(connectors: harness.connectors), in: geo.size, animated: true)
@@ -252,7 +260,12 @@ struct HarnessCanvasView: View {
         ZStack(alignment: .topLeading) {
             TrunkLayer(layout: layout).allowsHitTesting(false)
             LeadsLayer(layout: layout).allowsHitTesting(false)
-            if wireMode == .all || (wireMode == .selected && wireFocus != nil) {
+            if let check = testCheck {
+                if let route = WirePaths.checkRoute(layout: layout, check: check) {
+                    WirePathLayer(routes: [route], focus: route.id,
+                                  size: CGSize(width: layout.worldWidth, height: layout.worldHeight))
+                }
+            } else if wireMode == .all || (wireMode == .selected && wireFocus != nil) {
                 WirePathLayer(routes: WirePaths.routes(layout: layout, harness: harness, harnesses: harnesses,
                                                        only: wireMode == .selected ? wireFocus : nil),
                               focus: wireFocus,
@@ -267,6 +280,15 @@ struct HarnessCanvasView: View {
                              counterScale: min(max(1 / max(scale, 0.01), 0.4), 2.5),
                              onMove: { delta in onMove(pair.element.id, delta) },
                              onTap: { onSelect(pair.element.id) })
+                    .opacity(testCheck.map { $0.a.plugID == pair.element.id || $0.b.plugID == pair.element.id ? 1 : 0.3 } ?? 1)
+            }
+            if let check = testCheck {
+                TestPinMarks(points: [check.a, check.b].compactMap {
+                    WirePaths.pinPoint(layout: layout, plugID: $0.plugID, number: $0.number)
+                })
+                .id(check.id)
+                .frame(width: layout.worldWidth, height: layout.worldHeight, alignment: .topLeading)
+                .allowsHitTesting(false)
             }
         }
     }
@@ -319,6 +341,28 @@ struct HarnessCanvasView: View {
         dragBase = newOffset
     }
 
+    // MARK: test run
+
+    /// Space the test screen keeps clear over the top of the canvas (its pin box).
+    static let testTopInset: CGFloat = 110
+
+    /// Zooms so the current check's wire fills the space under the pin box.
+    private func zoomToCheck(_ layout: HarnessLayout, in size: CGSize) {
+        guard size.width > 0, let check = testCheck,
+              let route = WirePaths.checkRoute(layout: layout, check: check) else { return }
+        let rect = route.bounds.insetBy(dx: -40, dy: -40)
+        let top = Self.testTopInset, bottom: CGFloat = 16
+        let availH = max(size.height - top - bottom, 100)
+        let k = min(max(min(size.width / max(rect.width, 1), availH / max(rect.height, 1)), 0.3), 3)
+        let newOffset = CGSize(width: size.width / 2 - rect.midX * k,
+                               height: top + availH / 2 - rect.midY * k)
+        withAnimation(.easeOut(duration: 0.38)) {
+            scale = k
+            offset = newOffset
+        }
+        dragBase = newOffset
+    }
+
     // MARK: fit
 
     private func fit(_ layout: HarnessLayout, in size: CGSize, animated: Bool) {
@@ -337,5 +381,36 @@ struct HarnessCanvasView: View {
             offset = newOffset
         }
         dragBase = newOffset
+    }
+}
+
+/// Rings on the two pins a test check probes; they pulse unless Reduce Motion is on.
+private struct TestPinMarks: View {
+    let points: [CGPoint]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulse = false
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(points.enumerated()), id: \.offset) { item in
+                ZStack {
+                    if !reduceMotion {
+                        Circle()
+                            .stroke(Palette.text, lineWidth: 1.5)
+                            .frame(width: 16, height: 16)
+                            .scaleEffect(pulse ? 2.3 : 1)
+                            .opacity(pulse ? 0 : 0.9)
+                    }
+                    Circle()
+                        .stroke(Palette.pinFill, lineWidth: 2.5)
+                        .frame(width: 17, height: 17)
+                }
+                .position(item.element)
+            }
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 1.2).repeatForever(autoreverses: false)) { pulse = true }
+        }
     }
 }

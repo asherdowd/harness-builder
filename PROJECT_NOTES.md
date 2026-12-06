@@ -205,8 +205,9 @@ every iOS change has to be built in Xcode on the Mac before it counts as
 working.
 
 **Linked wires (#28, #29; on branch `ios-wire-links`, stacked on
-`ios-plug-from-text`; builds with Xcode 27.2 and all 356 unit tests pass as
-of 2026-12-05; manual checks and the merge still to do):**
+`ios-plug-from-text`; builds with Xcode 27.2 and all 352 unit tests pass as
+of 2026-12-05 (Xcode's count; 361 with the test run on `ios-test-run`,
+2026-12-06); manual checks and the merge still to do):**
 - #28: in the plug sheet's wire list, a wire on the same wire as another pin
   (same net and net type, what "Same wire continues at" lists) shows a link
   icon. Tapping a destination under "Same wire continues at" opens that plug
@@ -222,6 +223,17 @@ of 2026-12-05; manual checks and the merge still to do):**
   faded); the choice is remembered (`wirePathMode`). Exports (PDF, PNG, SVG)
   draw all linked wires unless "Draw linked wires in their colors" is turned
   off in the export sheet.
+- Test run (#27; on branch `ios-test-run`, from `ios-wire-links`; manual
+  checks K45 to K51 and the merge still to do): "Test this plug" on the plug
+  sheet and "Test this harness" in the harness menu open a full-screen run
+  (`Views/TestRunView.swift`): safety warning, "Is the power off?"
+  (`Sheets/TestSafetySheet.swift`), then one wire at a time. The canvas zooms
+  to the wire, draws it in its color and pulses both pins; a small box names
+  the pins; OK, Back, Problem, Exit; a summary at the end. Checks come from
+  `Model/TestRun.swift`: each same-wire link once from its first pin, pins
+  with no other end skipped, wires that continue on another harness listed.
+  Nothing is saved; the screen stays awake. The meter (#12) will drive the
+  same `record` step later.
 - Fixed on this branch: PNG export is capped at 8192 pixels tall (was
   10000). `pngData()` returns nil above about 8192, so big harnesses with the
   wire table failed to export as PNG. This bug is also in 1.0 (build 1).

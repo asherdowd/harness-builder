@@ -1,6 +1,6 @@
 {
   "title": "Harness Builder Test Run",
-  "updated": "Updated 2026-12-03 for plug from text (K27 to K33) and linked wires: link icon and jump (K34 to K36), wire paths on the canvas and in exports (K37 to K42). Earlier checks unchanged from the Version 1.0, Build 1 run.",
+  "updated": "Updated 2026-12-06 for the test run (K45 to K51; K43 and K44 are on the retry-with-Sonnet branch). Earlier: plug from text (K27 to K33), link icon and jump (K34 to K36), wire paths (K37 to K42). Earlier checks unchanged from the Version 1.0, Build 1 run.",
   "sections": [
     {
       "k": "A",
@@ -950,6 +950,48 @@
       "title": "Busy harness performance",
       "steps": "On the largest harness you have (or several large plugs with many joined wires), set All linked wires and pan, zoom and open plugs. If you have an older iPhone, try it there too.",
       "expected": "No noticeable lag. Note the device if it stutters."
+    },
+    {
+      "id": "K45",
+      "title": "Start a test run from a plug",
+      "steps": "Open a plug that has wires linked to other plugs on the same harness. Tap Test this plug.",
+      "expected": "The sheet closes and the test run fills the screen with \"Before you test\". Continue stays disabled until I understand is on. Cancel goes back to the canvas."
+    },
+    {
+      "id": "K46",
+      "title": "Power check",
+      "steps": "Turn on I understand and tap Continue.",
+      "expected": "\"Is the power off?\" shows the 12 V battery, the harness name and how many wires there are to check. Yes, the power is off starts the test."
+    },
+    {
+      "id": "K47",
+      "title": "One wire at a time",
+      "steps": "Look at the test screen, then tap OK a few times.",
+      "expected": "The canvas zooms to one wire drawn in its color, both pins pulse (no pulse with Reduce Motion on), other plugs are faded. The box says \"plug \u00b7 pin N \u2192 plug \u00b7 pin M\" and the color. OK moves to the next wire and the count goes up. Nothing else on the main screen can be reached."
+    },
+    {
+      "id": "K48",
+      "title": "Back, Problem and Exit",
+      "steps": "Tap Problem on one wire, then Back, then OK. Partway through, tap Exit.",
+      "expected": "Back returns to the previous wire and forgets its result. Exit goes to the summary titled Stopped, with the unchecked wires counted as Not checked."
+    },
+    {
+      "id": "K49",
+      "title": "Summary",
+      "steps": "Finish a run with at least one Problem.",
+      "expected": "Done shows OK, Problem and Not checked counts, lists each problem wire, and lists wires that continue on another harness as not checked. Test again starts from the warning; Close returns to the canvas. Nothing is saved."
+    },
+    {
+      "id": "K50",
+      "title": "Test a whole harness",
+      "steps": "Open the harness menu (\u22ef) and tap Test this harness.",
+      "expected": "Every linked wire on the harness is checked once, in plug order. A wire joining three pins is checked twice (first pin to each of the others). Pins with no other end are not included. A harness with no shared wires shows Nothing to check."
+    },
+    {
+      "id": "K51",
+      "title": "Screen stays awake",
+      "steps": "Start a test run and leave the phone untouched longer than its Auto-Lock time. Then close the run and wait again.",
+      "expected": "The screen doesn't lock during the run. After closing it, Auto-Lock works as normal."
     }
   ]
 }

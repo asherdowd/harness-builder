@@ -16,6 +16,8 @@ struct HarnessMenuSheet: View {
     let onExport: () -> Void
     /// Open the map checks.
     let onChecks: () -> Void
+    /// Start a test run of the whole harness.
+    var onTest: (() -> Void)? = nil
 
     @State private var name = ""
     @State private var loaded = false
@@ -76,6 +78,20 @@ struct HarnessMenuSheet: View {
             .buttonStyle(.bordered)
             .tint(Palette.amberInk)
             .padding(.top, 6)
+
+            if let onTest {
+                Button {
+                    onTest()
+                } label: {
+                    Label("Test this harness", systemImage: "bolt.horizontal.circle")
+                        .font(.system(size: 16, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                }
+                .buttonStyle(.bordered)
+                .tint(Palette.amberInk)
+                .padding(.top, 6)
+            }
 
             Button {
                 onExport()

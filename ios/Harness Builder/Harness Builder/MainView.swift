@@ -64,6 +64,9 @@ struct MainView: View {
     @AppStorage(WirePathMode.storageKey) private var wireModeRaw = WirePathMode.off.rawValue
     @State private var focusID: String?
     @State private var focusTick = 0
+    /// The test run on screen, and one waiting for the sheet to close first.
+    @State private var testRun: TestRunRequest?
+    @State private var pendingTest: TestRunRequest?
 
     /// Select a plug and bring it into view (above the plug sheet).
     private func select(_ id: String?) {
@@ -73,6 +76,14 @@ struct MainView: View {
             focusID = id
             focusTick += 1
         }
+    }
+
+    /// Closes the open sheet, then starts the test run full screen.
+    private func startTest(_ req: TestRunRequest) {
+        pendingTest = req
+        panel = nil
+        wizard = nil
+        selectedID = nil
     }
 
     private var wireMode: WirePathMode { WirePathMode(rawValue: wireModeRaw) ?? .off }
@@ -191,7 +202,19 @@ struct MainView: View {
             let name = resumeOffer?.draft.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             Text("You were in the middle of \(name.isEmpty ? "a plug" : "\"\(name)\""). Pick up where you left off, or discard it.")
         }
-        .sheet(item: activeSheet) { kind in
+        .fullScreenCover(item: $testRun) { req in
+            if let h = store.harnesses.first(where: { $0.id == req.harnessID }) {
+                TestRunFlow(harness: h, harnesses: store.harnesses, scope: req.scope, onClose: { testRun = nil })
+                    .preferredColorScheme(AppearanceMode.from(appearanceRaw).scheme)
+            }
+        }
+        .sheet(item: activeSheet, onDismiss: {
+            // A test run asked for from a sheet starts once the sheet is gone.
+            if let req = pendingTest {
+                pendingTest = nil
+                testRun = req
+            }
+        }) { kind in
             switch kind {
             case .plug(let id):
                 PlugSheet(store: store, plugID: id, selectedPin: $selectedPin, jumpTick: jumpTick,
@@ -208,7 +231,11 @@ struct MainView: View {
                           onEdit: { plug, pin in
                               wizard = WizardRequest(harnessID: store.active.id, editing: plug, startPin: pin)
                           },
-                          onLink: { plug in panel = .linkPicker(plug.id) })
+                          onLink: { plug in panel = .linkPicker(plug.id) },
+                          onTest: { plug in
+                              guard let ref = store.plug(id: plug.id) else { return }
+                              startTest(TestRunRequest(harnessID: ref.harness.id, scope: .plug(plug.id)))
+                          })
                     .presentationDetents([.fraction(SheetHeight.plugStart), .large])
                     .presentationBackgroundInteraction(.enabled(upThrough: .fraction(SheetHeight.plugStart)))
                     .presentationBackground(Palette.sheetBg)
@@ -235,7 +262,8 @@ struct MainView: View {
                 HarnessMenuSheet(store: store, harnessID: store.active.id, onClose: {
                     selectedID = nil
                     panel = nil
-                }, onExport: { panel = .export }, onChecks: { panel = .checks })
+                }, onExport: { panel = .export }, onChecks: { panel = .checks },
+                   onTest: { startTest(TestRunRequest(harnessID: store.active.id, scope: .harness)) })
                     .presentationDetents([.medium])
                     .presentationBackground(Palette.sheetBg)
             case .export:

@@ -24,6 +24,8 @@ struct PlugSheet: View {
     let onEdit: (Connector, Int?) -> Void
     /// Open the link picker for this (component) plug.
     let onLink: (Connector) -> Void
+    /// Start a test run of this plug's wires.
+    var onTest: ((Connector) -> Void)? = nil
 
     @State private var confirmRemove = false
     @State private var notesOpen = false
@@ -382,6 +384,9 @@ struct PlugSheet: View {
         HStack(spacing: 8) {
             Button("Edit") {
                 onEdit(c, selectedPin)
+            }
+            if let onTest {
+                Button("Test this plug") { onTest(c) }
             }
             Spacer()
             Button("Remove", role: .destructive) {
