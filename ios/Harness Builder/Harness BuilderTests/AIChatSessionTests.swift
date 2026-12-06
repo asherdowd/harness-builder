@@ -18,10 +18,10 @@ struct AIChatSessionTests {
         return (try Fixture.store(AppState(harnesses: [Fixture.harness("H1", plugs: [a])], activeID: "H1"), at: url), url)
     }
 
-    private func session(_ store: HarnessStore, _ script: Script?, key: Bool = true) -> AIChatSession {
+    private func session(_ store: HarnessStore, _ script: Script?, key: Bool = true, model: String = "claude-haiku-5-5") -> AIChatSession {
         AIChatSession(store: store, harnessID: "H1") {
             guard key, let script else { return nil }
-            return AnthropicClient(key: "sk-ant-test", model: "claude-haiku-5-5", send: script.send)
+            return AnthropicClient(key: "sk-ant-test", model: model, send: script.send)
         }
     }
 
@@ -186,5 +186,92 @@ struct AIChatSessionTests {
         _ = await (first, second)
         #expect(script.requests.count <= 2)
         #expect(!s.busy)
+    }
+
+    // MARK: retry with Sonnet
+
+    @Test func twoRejectedHaikuAnswersOfferSonnet() async throws {
+        let (store, url) = try makeStore()
+        defer { Fixture.cleanup(url) }
+        let s = session(store, Script([(200, toolReply(bad)), (200, toolReply(bad))]))
+        await s.send("pin 1 is purple")
+        let failedID = s.messages.last?.id
+        #expect(failedID != nil)
+        #expect(s.sonnetRetryID == failedID)
+    }
+
+    @Test func retryWithSonnetSendsTheSameRequestWithSonnet() async throws {
+        let (store, url) = try makeStore()
+        defer { Fixture.cleanup(url) }
+        let script = Script([(200, toolReply(bad)), (200, toolReply(bad)), (200, toolReply(good, text: "Here it is."))])
+        let s = session(store, script)
+        await s.send("pin 1 is purple")
+        await s.retryWithSonnet()
+        #expect(script.requests.count == 3)
+        let model = script.lastBody["model"] as? String
+        #expect(model == AIModels.sonnet.id)
+        // The same request: the user's message is the last one sent.
+        let msgs = script.lastBody["messages"] as? [[String: Any]] ?? []
+        let lastSent = msgs.last?["content"] as? String
+        #expect(lastSent == "pin 1 is purple")
+        // The failure message is replaced by the new answer.
+        #expect(s.messages.map(\.role) == [.user, .assistant])
+        #expect(s.messages.last?.text == "Here it is.")
+        #expect(s.hasProposal)
+        #expect(s.sonnetRetryID == nil)
+    }
+
+    @Test func theNextMessageGoesBackToTheModelInSettings() async throws {
+        let (store, url) = try makeStore()
+        defer { Fixture.cleanup(url) }
+        let script = Script([(200, toolReply(bad)), (200, toolReply(bad)), (200, toolReply(good)), (200, textReply("ok"))])
+        let s = session(store, script)
+        await s.send("pin 1 is purple")
+        await s.retryWithSonnet()
+        await s.send("thanks")
+        let model = script.lastBody["model"] as? String
+        #expect(model == "claude-haiku-5-5")
+    }
+
+    @Test func sonnetIsOfferedOnlyOnce() async throws {
+        let (store, url) = try makeStore()
+        defer { Fixture.cleanup(url) }
+        let script = Script(Array(repeating: (200, toolReply(bad)), count: 4))
+        let s = session(store, script)
+        await s.send("pin 1 is purple")
+        await s.retryWithSonnet()
+        #expect(script.requests.count == 4)
+        #expect(s.messages.last?.text.contains("couldn't turn that into changes") == true)
+        #expect(s.sonnetRetryID == nil)
+        await s.retryWithSonnet()
+        #expect(script.requests.count == 4)
+    }
+
+    @Test func sonnetIsNotOfferedWhenAlreadyOnSonnet() async throws {
+        let (store, url) = try makeStore()
+        defer { Fixture.cleanup(url) }
+        let s = session(store, Script([(200, toolReply(bad)), (200, toolReply(bad))]), model: AIModels.sonnet.id)
+        await s.send("pin 1 is purple")
+        #expect(s.sonnetRetryID == nil)
+    }
+
+    @Test func sonnetIsNotOfferedForOtherFailures() async throws {
+        let (store, url) = try makeStore()
+        defer { Fixture.cleanup(url) }
+        let s = session(store, Script([(429, #"{"error":{"message":"slow down"}}"#)]))
+        await s.send("pin 1 is purple")
+        #expect(s.errorText != nil)
+        #expect(s.sonnetRetryID == nil)
+    }
+
+    @Test func sendingOrClearingWithdrawsTheOffer() async throws {
+        let (store, url) = try makeStore()
+        defer { Fixture.cleanup(url) }
+        let script = Script([(200, toolReply(bad)), (200, toolReply(bad)), (200, textReply("ok"))])
+        let s = session(store, script)
+        await s.send("pin 1 is purple")
+        #expect(s.sonnetRetryID != nil)
+        await s.send("never mind")
+        #expect(s.sonnetRetryID == nil)
     }
 }

@@ -28,6 +28,13 @@ Decided:
 
 Changed from the mockup: the "would change values you already set" warning shows in the describe sheet, not on the editor screen.
 
+### #27 Retry with Sonnet (built on `ios-retry-sonnet`)
+Decided (2026-12-05, no mockup):
+- After both of Haiku's answers are rejected, a "Try again with Sonnet 5.5" button appears under the failure message, in the chat and in Describe it.
+- It sends the same request once with Sonnet. Settings stay on Haiku; the next message uses Haiku.
+- No button when Sonnet is already picked, or for network, key or rate-limit errors.
+- The button doesn't mention cost.
+
 ### #28 Link icon and jump to linked wire (built on `ios-wire-links`)
 Decided:
 - The icon shows for "same wire" links only (same net and net type), not "same job" matches.

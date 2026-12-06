@@ -1,6 +1,6 @@
 {
   "title": "Harness Builder Test Run",
-  "updated": "Updated 2026-12-02 for plug from text (Describe it in the wizard, K27 to K33). Earlier checks unchanged from the Version 1.0, Build 1 run.",
+  "updated": "Updated 2026-12-05 for plug from text (K27 to K33) and retry with Sonnet (K43, K44; K34 to K42 are on the linked-wires branch). Earlier checks unchanged from the Version 1.0, Build 1 run.",
   "sections": [
     {
       "k": "A",
@@ -896,6 +896,19 @@
       "title": "Notes are saved",
       "steps": "After K28, tap Add to harness, open the new plug's sheet and expand Notes. Then edit it, change the notes in the wizard, and save.",
       "expected": "The plug's Notes show the location from the description, and the edited notes after saving."
+    },
+    {
+      "id": "K43",
+      "title": "Try again with Sonnet after a rejected answer",
+      "steps": "In Settings pick Haiku 5.5. In the assistant, or in Describe it, ask for something the app can't accept, e.g. \"pin 1 is teal and pin 2 is maroon\". Repeat until the \"couldn't turn that into changes\" or \"didn't fit this plug\" message appears (it may take a few tries). Tap Try again with Sonnet 5.5.",
+      "expected": "The button shows only under that message. Tapping it sends the same request again; the failure message is replaced by the new answer (chat) or the wizard fills (Describe it), or the failure shows again with no button. Settings still say Haiku 5.5, and the next message uses Haiku.",
+      "tag": "unv"
+    },
+    {
+      "id": "K44",
+      "title": "No Sonnet button on Sonnet or other errors",
+      "steps": "Pick Sonnet 5.5 in Settings and repeat K43. Then turn on Airplane Mode and send a message.",
+      "expected": "With Sonnet picked, a rejected answer shows the message with no button. The no-network error shows no button."
     }
   ]
 }
