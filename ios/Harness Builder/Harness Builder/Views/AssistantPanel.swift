@@ -203,6 +203,19 @@ struct AssistantPanel: View {
                         .background(Capsule().fill(Palette.amber))
                 }
             }
+            if m.id == session.sonnetRetryID {
+                Button {
+                    Task { await session.retryWithSonnet() }
+                } label: {
+                    Text("Try again with \(AIModels.sonnet.label)")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Palette.chipText)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Capsule().fill(Palette.chipFill))
+                }
+                .disabled(session.busy)
+            }
         }
         .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
     }

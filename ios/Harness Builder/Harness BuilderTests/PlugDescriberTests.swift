@@ -218,10 +218,10 @@ struct PlugDescriberTests {
 
 @MainActor
 struct PlugDescribeSessionTests {
-    private func session(_ mode: DescribeMode, _ script: Script?, draft: PlugDraft? = nil) -> PlugDescribeSession {
+    private func session(_ mode: DescribeMode, _ script: Script?, draft: PlugDraft? = nil, model: String = "claude-haiku-5-5") -> PlugDescribeSession {
         PlugDescribeSession(mode: mode, draft: draft) {
             guard let script else { return nil }
-            return AnthropicClient(key: "sk-ant-test", model: "claude-haiku-5-5", send: script.send)
+            return AnthropicClient(key: "sk-ant-test", model: model, send: script.send)
         }
     }
 
@@ -297,5 +297,52 @@ struct PlugDescribeSessionTests {
         guard case .result(let r)? = s.outcome else { Issue.record("expected a result"); return }
         #expect(r.draft.pins[1].color == "GRN")
         #expect(r.draft.pins[0].color == "RED")
+    }
+
+    // MARK: retry with Sonnet
+
+    @Test func twoRejectedHaikuAnswersOfferSonnet() async {
+        let s = session(.newPlug, Script([(200, fillReply(bad)), (200, fillReply(bad))]))
+        await s.send("fan plug")
+        #expect(s.canRetryWithSonnet)
+    }
+
+    @Test func retryWithSonnetSendsTheSameRequestWithSonnet() async {
+        let script = Script([(200, fillReply(bad)), (200, fillReply(bad)), (200, fillReply(good))])
+        let s = session(.newPlug, script)
+        await s.send("fan plug")
+        await s.retryWithSonnet()
+        #expect(script.requests.count == 3)
+        let model = script.lastBody["model"] as? String
+        #expect(model == AIModels.sonnet.id)
+        let msgs = script.lastBody["messages"] as? [[String: Any]] ?? []
+        let lastSent = msgs.last?["content"] as? String
+        #expect(lastSent == "fan plug")
+        #expect(s.errorText == nil)
+        #expect(!s.canRetryWithSonnet)
+        guard case .result? = s.outcome else { Issue.record("expected a result"); return }
+    }
+
+    @Test func sonnetIsOfferedOnlyOnce() async {
+        let script = Script(Array(repeating: (200, fillReply(bad)), count: 4))
+        let s = session(.newPlug, script)
+        await s.send("fan plug")
+        await s.retryWithSonnet()
+        #expect(script.requests.count == 4)
+        #expect(s.errorText?.contains("TEAL") == true)
+        #expect(!s.canRetryWithSonnet)
+    }
+
+    @Test func sonnetIsNotOfferedWhenAlreadyOnSonnet() async {
+        let s = session(.newPlug, Script([(200, fillReply(bad)), (200, fillReply(bad))]), model: AIModels.sonnet.id)
+        await s.send("fan plug")
+        #expect(!s.canRetryWithSonnet)
+    }
+
+    @Test func sonnetIsNotOfferedForOtherFailures() async {
+        let s = session(.newPlug, Script([(429, #"{"error":{"message":"slow down"}}"#)]))
+        await s.send("fan plug")
+        #expect(s.errorText != nil)
+        #expect(!s.canRetryWithSonnet)
     }
 }

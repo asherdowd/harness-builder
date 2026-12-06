@@ -29,6 +29,9 @@ final class PlugDescribeSession {
     private(set) var busy = false
     private(set) var errorText: String?
     private(set) var outcome: Outcome?
+    /// True when both of Haiku's answers were rejected, so the same request
+    /// can be tried again with Sonnet.
+    private(set) var canRetryWithSonnet = false
 
     init(mode: DescribeMode, draft: PlugDraft?, makeClient: @escaping () -> AnthropicClient?) {
         self.mode = mode
@@ -51,8 +54,22 @@ final class PlugDescribeSession {
         }
 
         errorText = nil
+        canRetryWithSonnet = false
         outcome = nil
         history.append(AIMessage(role: .user, text: trimmed))
+        await run(client)
+    }
+
+    /// Sends the request that failed again, once, with Sonnet. Settings are not changed.
+    func retryWithSonnet() async {
+        guard canRetryWithSonnet, !busy, let base = makeClient() else { return }
+        canRetryWithSonnet = false
+        errorText = nil
+        await run(AnthropicClient(key: base.key, model: AIModels.sonnet.id, send: base.send))
+    }
+
+    /// Asks about the history as it is, with one retry if the app can't use the answer.
+    private func run(_ client: AnthropicClient) async {
         busy = true
         defer { busy = false }
 
@@ -66,6 +83,7 @@ final class PlugDescribeSession {
                 step = try await ask(client, system, messages)
                 if case .problem(let still, _) = step {
                     errorText = "The assistant's answer didn't fit this plug. \(still) Try saying it a different way."
+                    canRetryWithSonnet = client.model == AIModels.haiku.id
                     return
                 }
             }

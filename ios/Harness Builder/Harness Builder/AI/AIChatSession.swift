@@ -24,6 +24,9 @@ final class AIChatSession {
     private(set) var messages: [Message] = []
     private(set) var busy = false
     private(set) var errorText: String?
+    /// The "couldn't turn that into changes" message that can be tried again
+    /// with Sonnet. Set only when both of Haiku's answers were rejected.
+    private(set) var sonnetRetryID: UUID?
 
     let store: HarnessStore
     var harnessID: String
@@ -60,6 +63,7 @@ final class AIChatSession {
     func clear() {
         messages = []
         errorText = nil
+        sonnetRetryID = nil
     }
 
     func send(_ text: String) async {
@@ -71,7 +75,23 @@ final class AIChatSession {
         }
 
         errorText = nil
+        sonnetRetryID = nil
         messages.append(Message(role: .user, text: trimmed))
+        await run(client)
+    }
+
+    /// Sends the request that failed again, once, with Sonnet. The failure
+    /// message is replaced by the new answer. Settings are not changed.
+    func retryWithSonnet() async {
+        guard let id = sonnetRetryID, !busy, let base = makeClient() else { return }
+        sonnetRetryID = nil
+        errorText = nil
+        messages.removeAll { $0.id == id }
+        await run(AnthropicClient(key: base.key, model: AIModels.sonnet.id, send: base.send))
+    }
+
+    /// Asks about the conversation as it is, with one retry if the app rejects the proposal.
+    private func run(_ client: AnthropicClient) async {
         busy = true
         defer { busy = false }
 
@@ -88,8 +108,10 @@ final class AIChatSession {
                 history.append(AIMessage(role: .user, text: "The app could not use that proposal: \(complaint) Fix it and propose again, or ask me a question if something is unclear."))
                 reply = try await ask(client, system, history)
                 if let still = problem(with: reply) {
-                    messages.append(Message(role: .assistant,
-                                            text: "I couldn't turn that into changes the app accepts. \(still) Try saying it a different way, or one plug at a time."))
+                    let failed = Message(role: .assistant,
+                                         text: "I couldn't turn that into changes the app accepts. \(still) Try saying it a different way, or one plug at a time.")
+                    messages.append(failed)
+                    if client.model == AIModels.haiku.id { sonnetRetryID = failed.id }
                     return
                 }
             }

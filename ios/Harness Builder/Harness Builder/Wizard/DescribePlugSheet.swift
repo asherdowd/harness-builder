@@ -75,6 +75,14 @@ struct DescribePlugSheet: View {
                             .foregroundStyle(Palette.warnText)
                     }
 
+                    if session.canRetryWithSonnet && !session.busy {
+                        Button("Try again with \(AIModels.sonnet.label)") {
+                            Task { await session.retryWithSonnet() }
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(Palette.amberInk)
+                    }
+
                     Text("What you type\(isNew ? "" : " and this plug's pins") go to Anthropic with your own key. Every pin it fills is marked Guess.")
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.nameText)

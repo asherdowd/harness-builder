@@ -48,10 +48,10 @@ Swift Testing, in `ios/Harness Builder/Harness BuilderTests/`. The app is the te
 | `KeychainStoreTests` | The Anthropic key's storage (own test service, never the real key) |
 | `AnthropicClientTests` | The API client with canned replies: request shape, forced-tool avoidance, reading replies, every failure, models |
 | `AIContextTests` | The assistant's tool schema and prompt match the app's lists and share only what was agreed |
-| `AIChatSessionTests` | The conversation: history, proposals, the one retry, failures |
+| `AIChatSessionTests` | The conversation: history, proposals, the one retry, failures, and retry with Sonnet |
 | `TestRunTests` | Test run: which checks a plug or harness gets and their order, wires joining three pins, wires that continue elsewhere, OK / Problem / Back / Exit, and the route drawn for one check |
 | `WirePathsTests` | Wire paths: which wires are drawn, lanes, stubs for other harnesses, SVG/PDF/PNG with and without paths, the same-wire rule behind the link icon |
-| `PlugDescriberTests` | Plug from text: checking fill_plug answers, filling the wizard draft, values it would replace, fill empty only, rename and notes, draft notes, and the describe session (question, retry, failures) |
+| `PlugDescriberTests` | Plug from text: checking fill_plug answers, filling the wizard draft, values it would replace, fill empty only, rename and notes, draft notes, and the describe session (question, retry, failures, retry with Sonnet) |
 | `LayoutTests` | Plug placement on the trunk, drawing every shape |
 | `TemplateTests` | Bundled examples load, are consistent, and stay free of research notes, codes and personal names |
 | `ExportTests` | Wire table page splitting, real PDF and PNG files, 60-pin harnesses |

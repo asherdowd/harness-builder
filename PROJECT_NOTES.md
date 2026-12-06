@@ -178,8 +178,17 @@ them too". One retry with the app's complaint, like the chat
 (`AI/PlugDescribeSession.swift`, `Wizard/DescribePlugSheet.swift`). The draft
 now carries notes (`PlugDraft.notes`).
 
-Still to build (issue #27): the test-run placeholder that steps pin by pin,
-and retry with Sonnet.
+**Retry with Sonnet (on branch `ios-retry-sonnet`, from `ios-plug-from-text`;
+builds and its 12 new unit tests pass as of 2026-12-05; manual checks K43 and
+K44 and the merge still to do):** when both of Haiku's answers are rejected
+(chat: "couldn't turn that into changes"; Describe it: "didn't fit this
+plug"), a "Try again with Sonnet 5.5" button sends the same request once with
+Sonnet (`retryWithSonnet` in `AIChatSession` and `PlugDescribeSession`).
+Settings don't change. No button on Sonnet, or for network, key or rate-limit
+errors. The one failing test on this branch (PNG export of a big harness) is
+fixed on `ios-wire-links`.
+
+Still to build (issue #27): the test-run placeholder that steps pin by pin.
 
 **Working rules for this project:** ask before adding any feature that was
 not discussed; do not refactor unless discussed; check and report everywhere
