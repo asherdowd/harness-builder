@@ -12,6 +12,7 @@ This folder is not under `docs/`, so GitHub Pages does not publish it.
 | [`poc/wire-paths-small.html`](poc/wire-paths-small.html) | #29 wire paths | 2026-12-02 | Design liked |
 | [`poc/wire-paths-busy.html`](poc/wire-paths-busy.html) | #29, 12 plugs, about 24 links | 2026-12-02 | Design liked; fading added for All linked |
 | [`poc/wire-paths-maxed.html`](poc/wire-paths-maxed.html) | #29, 444 pins, 222 links | 2026-12-02 | Selected wire holds up; All linked is texture only |
+| [`poc/test-run.html`](poc/test-run.html) | #27 test run (later #15, #12) | 2026-12-06 | Waiting for review |
 
 ## Decisions
 
@@ -49,6 +50,23 @@ Open:
 - Performance with a couple of hundred two-tone paths on an older iPhone (QA check K42).
 - "Same job" links: not drawn for now.
 - Light-appearance colors for the outline.
+
+### #27 Test run (mockup `poc/test-run.html`, not built)
+Decided (2026-12-06):
+- Purpose: check continuity as fast as possible while looking at the harness, not the phone.
+- Before each run: a safety warning (power off, never probe airbag/SRS wiring, never touch hybrid/EV high-voltage wiring, continuity mode only, don't bridge pins, the app can't see whether a circuit is live) with "I understand", then "Is the power off?".
+- Test mode is locked: only a small Exit. The canvas zooms to the wire, draws it in its real color (#29 drawing; others faded) and pulses both pins.
+- One small rounded box: "EH-01 · pin 1 → EH-04 · pin 4" and the wire color. A large OK moves to the next wire; small Back and Problem.
+- Each linked wire once, in plug order, pin 1 upward; pins with no other end are skipped.
+- Nothing is saved in the first version; a summary lists problems at the end. Saving a tested mark per pin comes with #15 and #12.
+- Starts from "Test this plug" on the plug sheet and "Test this harness" in the harness menu.
+
+Later, with a meter (#12; first candidate Pokit):
+- The app puts the meter in continuity mode itself (never current mode).
+- A pin passes when continuity holds steady for 2 s (a setting: 1, 2 or 3 s); a ring fills around the box. Then a sound and a vibration, and the probes must read open (lifted) before the next wire counts. Auto-advance, no tap.
+- A failing or open reading doesn't advance. OK stays as a fallback.
+- Optional live-circuit check: a quick voltage reading first; above about 0.5 V, stop with "This circuit is live" and don't count the pin.
+- Later option: a "check for shorts" pass that expects no continuity to neighboring pins (catches bridged pins and slipped probes).
 
 ## Filed as GitHub issues
 These were logged in the Claude project's `claude/next-session-reminders.md` and are now issues:
