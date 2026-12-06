@@ -79,7 +79,14 @@ button{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px
   <!-- 2. Power off? -->
   <div class="screen" id="s-power">
     <div class="sheet" style="display:flex;flex-direction:column;justify-content:center">
-      <div class="warnicon">🔌</div>
+      <svg width="64" height="48" viewBox="0 0 64 48" aria-label="12 volt battery" role="img">
+        <rect x="11" y="4" width="10" height="7" rx="1.5" fill="#c9372c"/>
+        <rect x="43" y="4" width="10" height="7" rx="1.5" fill="#8b93a1"/>
+        <rect x="3" y="10" width="58" height="34" rx="5" fill="#262b33" stroke="#e2a355" stroke-width="2"/>
+        <path d="M12 21h8M16 17v8" stroke="#c9372c" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M44 21h8" stroke="#cfd4db" stroke-width="2.6" stroke-linecap="round"/>
+        <text x="32" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#cfd4db" font-family="-apple-system,system-ui,sans-serif">12V</text>
+      </svg>
       <h2>Is the power off?</h2>
       <p>Battery disconnected or the circuit's fuse pulled, for <b>Engine harness</b>.</p>
       <p style="color:#9aa3af">5 wires to check, plug EH-01 first.</p>

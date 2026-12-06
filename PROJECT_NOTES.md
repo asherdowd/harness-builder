@@ -184,6 +184,12 @@ driver layer, a "tested" record on a pin, a test mode that steps through a
 plug pin by pin, and AI logging. Not in version 1. Any table built before
 it (wire table, CSV, test sheet, BOM, calculator) should leave room for a
 measured value: resistance, voltage, and when and how it was measured.
+First meter candidate: Pokit (Meter or Pro, not bought yet; research and
+licensing on #12). The driver is written by us from the protocol facts, with
+no dokit code (GPL/LGPL); anything from pokit-watch (MIT) is credited in an
+Acknowledgements screen. **Reminder for the owner:** when the meter is
+bought, get Pokit's spec PDF (D0005250) and read its terms before building
+from it. Test-run design and the later meter flow: `design/README.md`.
 
 **Verification gap:** there is no Swift compiler in the Claude sandbox, so
 every iOS change has to be built in Xcode on the Mac before it counts as
