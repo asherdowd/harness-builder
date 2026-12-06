@@ -51,7 +51,7 @@ Open:
 - "Same job" links: not drawn for now.
 - Light-appearance colors for the outline.
 
-### #27 Test run (mockup `poc/test-run.html` approved; not built)
+### #27 Test run (mockup `poc/test-run.html` approved; built on `ios-test-run`)
 Decided (2026-12-06):
 - Purpose: check continuity as fast as possible while looking at the harness, not the phone.
 - Before each run: a safety warning (power off, never probe airbag/SRS wiring, never touch hybrid/EV high-voltage wiring, continuity mode only, don't bridge pins, the app can't see whether a circuit is live) with "I understand", then "Is the power off?".
@@ -60,6 +60,7 @@ Decided (2026-12-06):
 - Each linked wire once, in plug order, pin 1 upward; pins with no other end are skipped.
 - Nothing is saved in the first version; a summary lists problems at the end. Saving a tested mark per pin comes with #15 and #12.
 - Starts from "Test this plug" on the plug sheet and "Test this harness" in the harness menu.
+- Decided before building (2026-12-06): a wire joining three or more pins is checked from its first pin to each of the others; wires that continue on another harness are skipped and listed in the summary; the screen stays awake during a run; the warning shows before every run; test mode always draws the current wire whatever the wire-path menu says.
 
 Later, with a meter (#12; first candidate Pokit):
 - The app puts the meter in continuity mode itself (never current mode).
