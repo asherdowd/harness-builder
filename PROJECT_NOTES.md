@@ -291,6 +291,19 @@ of 2026-12-05 (Xcode's count; 361 with the test run on `ios-test-run`,
   plug · ⋯ (Remove plug…) in the same style, where the main bar sits. The bar
   steps aside while the assistant is open. Not built yet: Connect… (comes
   with #38), duplicating a plug. Manual checks K67 to K74 still to do.
+- Connect wires (#38; branch `ios-connect-wires`, from `ios-main-layout`;
+  same mockup). Connect… in the plug's bar opens `ConnectWiresSheet`: this
+  plug's wires on the left, another plug's on the right (chips: this harness
+  first, then others, with join counts; the most-joined plug first). Tap left,
+  then right, to join; lines in the wire's color; Same color / Same job tags
+  are highlights only. Unlink takes the tapped pin off its wire; the pins it
+  was joined to keep theirs. Joining follows the Connects to rule (the other
+  pin's wire wins, then this pin's, then a new one) and warns when a pin
+  leaves a wire other pins stay on. Locked plugs ask first; changes clear the
+  wire's continuity marks. Changes save as you go; Cancel puts them back.
+  Logic in `Model/ConnectWires.swift`, store `joinPins` / `unlinkPin`. Not
+  built: opening it from Connects to in the wizard (agreed to leave for now).
+  Manual checks K75 to K82 still to do.
 - Fixed on this branch: PNG export is capped at 8192 pixels tall (was
   10000). `pngData()` returns nil above about 8192, so big harnesses with the
   wire table failed to export as PNG. This bug is also in 1.0 (build 1).

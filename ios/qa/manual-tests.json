@@ -1,6 +1,6 @@
 {
   "title": "Harness Builder Test Run",
-  "updated": "Updated 2026-12-30: main screen layout (#37: harness list, canvas corner buttons, bottom bar; K67 to K74, and older checks reworded for it). Earlier, for TestFlight 1.1 (2): the meter continuity test (K52 to K66). For TestFlight 1.1: plug from text (K27 to K33), link icon and jump (K34 to K36), wire paths (K37 to K42), retry with Sonnet (K43, K44) and the test run (K45 to K51). Earlier checks unchanged from the Version 1.0, Build 1 run.",
+  "updated": "Updated 2026-12-30: Connect wires (#38; K75 to K82) and the main screen layout (#37: harness list, canvas corner buttons, bottom bar; K67 to K74, and older checks reworded for it). Earlier, for TestFlight 1.1 (2): the meter continuity test (K52 to K66). For TestFlight 1.1: plug from text (K27 to K33), link icon and jump (K34 to K36), wire paths (K37 to K42), retry with Sonnet (K43, K44) and the test run (K45 to K51). Earlier checks unchanged from the Version 1.0, Build 1 run.",
   "sections": [
     {
       "k": "A",
@@ -1136,13 +1136,61 @@
       "id": "K73",
       "title": "Plug bar",
       "steps": "Tap a plug.",
-      "expected": "The plug sheet's bar reads Edit · Test plug · ⋯ in the same style as the main bar. A locked plug shows a lock on Edit and asks before unlocking."
+      "expected": "The plug sheet's bar reads Edit · Test plug · Connect… · ⋯ in the same style as the main bar. A locked plug shows a lock on Edit and asks before unlocking."
     },
     {
       "id": "K74",
       "title": "Bar and assistant",
       "steps": "With a key saved, open the assistant, type, then collapse it.",
       "expected": "While the assistant is open the bottom bar steps aside so the chat has the space. It comes back when the assistant is collapsed."
+    },
+    {
+      "id": "K75",
+      "title": "Open Connect wires",
+      "steps": "Open a plug and tap Connect… in its bar.",
+      "expected": "The Connect wires view fills the screen: this plug's wires on the left, another plug's on the right, with the plug that already has the most joins chosen and its chip scrolled into view. Joined pins have a dot and a line in the wire's color."
+    },
+    {
+      "id": "K76",
+      "title": "Switch the other plug",
+      "steps": "Tap each chip at the top.",
+      "expected": "The right column changes. This harness's plugs come first, then other harnesses' (with the harness name). Each chip shows how many wires already join it; a locked plug has a lock."
+    },
+    {
+      "id": "K77",
+      "title": "Join two wires",
+      "steps": "Tap a wire on the left, then a wire on the right.",
+      "expected": "Right wires with the same color or the same job get a green dashed outline and a Same color or Same job tag (only highlights). After the second tap a line joins them and the counts update. Empty pins can't be tapped."
+    },
+    {
+      "id": "K78",
+      "title": "Unlink",
+      "steps": "Tap a joined pin on the right (with nothing picked on the left), then Unlink. Then pick a joined pin on the left and Unlink.",
+      "expected": "Each time only that pin comes off the wire; the line goes away. The pins it was joined to keep their wire."
+    },
+    {
+      "id": "K79",
+      "title": "Moving a pin to another wire",
+      "steps": "Pick a left pin already on a wire with other pins, then tap a right pin on a different wire.",
+      "expected": "An alert says how many pins stay on the old wire. Join moves it; Cancel changes nothing."
+    },
+    {
+      "id": "K80",
+      "title": "Locked plugs",
+      "steps": "Tap Connect… on a continuity-tested plug. Then, inside Connect wires, join a wire to a locked plug on the right.",
+      "expected": "Connect… first asks to unlock. Joining to a locked plug asks first, says it unlocks that plug, and clears that wire's continuity marks."
+    },
+    {
+      "id": "K81",
+      "title": "Cancel and Done",
+      "steps": "Join and unlink a few wires, tap Cancel and choose Discard changes. Open it again, join one, tap Done.",
+      "expected": "Cancel asks first and puts every wire back as it was. Done keeps the changes; the plug sheet shows them, and they survive a relaunch."
+    },
+    {
+      "id": "K82",
+      "title": "Hint",
+      "steps": "In Connect wires, tap an unjoined wire on the right before picking one on the left.",
+      "expected": "The footer says to tap a wire on this plug first. Nothing is joined."
     }
   ]
 }

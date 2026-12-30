@@ -376,6 +376,52 @@ final class HarnessStore {
     }
 
     /// Moves a plug up (-1) or down (+1) along its harness.
+    // MARK: connect wires
+
+    /// Joins a pin on this plug to a pin on another plug (Connect wires). The
+    /// other pin's wire wins, then this pin's own, then a new wire. Pins left on
+    /// a wire this pin leaves keep theirs (as with Connects to).
+    func joinPins(this: PinKey, other: PinKey) {
+        guard this != other,
+              let a = ConnectWires.pin(this, in: state.harnesses), a.populated,
+              let b = ConnectWires.pin(other, in: state.harnesses), b.populated else { return }
+        let (net, type) = ConnectWires.joinedNet(this: a, other: b, newNet: { PlugDraft.newNet() })
+        commit { s in
+            for k in [this, other] {
+                Self.changePin(k, in: &s) { p in
+                    p.netId = net
+                    p.netType = type
+                }
+            }
+        }
+    }
+
+    /// Takes a pin off its wire (Unlink in Connect wires). The pins it was
+    /// joined to keep theirs.
+    func unlinkPin(_ key: PinKey) {
+        guard let p = ConnectWires.pin(key, in: state.harnesses), WirePaths.key(for: p) != nil else { return }
+        commit { s in
+            Self.changePin(key, in: &s) { p in
+                p.netId = nil
+                p.netType = nil
+            }
+        }
+    }
+
+    private static func changePin(_ key: PinKey, in s: inout AppState, _ change: (inout Pin) -> Void) {
+        for hi in s.harnesses.indices {
+            guard let ci = s.harnesses[hi].connectors.firstIndex(where: { $0.id == key.plug }) else { continue }
+            var n = 0
+            for ri in s.harnesses[hi].connectors[ci].rows.indices {
+                for pi in s.harnesses[hi].connectors[ci].rows[ri].pins.indices {
+                    n += 1
+                    if n == key.pin { change(&s.harnesses[hi].connectors[ci].rows[ri].pins[pi]) }
+                }
+            }
+            return
+        }
+    }
+
     func movePlug(id: String, by delta: Int) {
         commit { s in
             for hi in s.harnesses.indices {

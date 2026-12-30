@@ -3,7 +3,7 @@
 //  Harness Builder
 //
 //  The bottom sheet for one plug: numbered pinout, wire list, component link
-//  cards, and the bar: Edit · Test plug · ⋯ (Remove). (Moving a plug along the
+//  cards, and the bar: Edit · Test plug · Connect… · ⋯ (Remove). (Moving a plug along the
 //  trunk is on the canvas.)
 //  Tapping a wire selects it; Edit then opens the wizard on that pin.
 //
@@ -25,11 +25,16 @@ struct PlugSheet: View {
     let onEdit: (Connector, Int?) -> Void
     /// Open the link picker for this (component) plug.
     let onLink: (Connector) -> Void
+    /// Open Connect wires for this plug.
+    var onConnect: ((Connector) -> Void)? = nil
     /// Start a test run of this plug's wires.
     var onTest: ((Connector) -> Void)? = nil
 
     @State private var confirmRemove = false
     @State private var confirmUnlock = false
+    /// What to open once a locked plug is unlocked.
+    @State private var afterUnlock: AfterUnlock = .edit
+    private enum AfterUnlock { case edit, connect }
     @State private var partEdit: PartEdit?
 
     /// Marking a part between the selected pin and another pin on the same harness.
@@ -141,9 +146,9 @@ struct PlugSheet: View {
         }
         .alert("Unlock \(c.title)?", isPresented: $confirmUnlock) {
             Button("Cancel", role: .cancel) {}
-            Button("Unlock and edit") {
+            Button(afterUnlock == .connect ? "Unlock and connect" : "Unlock and edit") {
                 store.unlockPlug(id: c.id)
-                onEdit(c, selectedPin)
+                if afterUnlock == .connect { onConnect?(c) } else { onEdit(c, selectedPin) }
             }
         } message: {
             Text("\(c.title) passed a full continuity test on \(Continuity.display(c.locked ?? "")). You can still make changes. Any wire you change loses its continuity mark at both ends, and the plug locks again when it passes a new test.")
@@ -172,7 +177,10 @@ struct PlugSheet: View {
     private func continuityLine(_ c: Connector) -> some View {
         let st = Continuity.status(of: c)
         if let locked = c.locked {
-            Button { confirmUnlock = true } label: {
+            Button {
+                afterUnlock = .edit
+                confirmUnlock = true
+            } label: {
                 Label("Continuity tested · \(Continuity.display(locked))", systemImage: "lock.fill")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.okGreen)
@@ -290,7 +298,7 @@ struct PlugSheet: View {
         let whole = links.filter { !$0.precise }
         return VStack(alignment: .leading, spacing: 10) {
             if c.custom == true && (fp.pin.netId ?? "").isEmpty {
-                hint("This wire isn't connected to another plug yet. Edit the plug and use Connects to.")
+                hint("This wire isn't connected to another plug yet. Tap Connect… below to join it.")
             }
             traceGroup("Same wire continues at", same, sub: "same wire")
             partRows(c, fp, same)
@@ -464,10 +472,11 @@ struct PlugSheet: View {
         .padding(.vertical, 9)
     }
 
-    /// The plug's bar, where the main screen's bar sits: Edit · Test plug · ⋯ (Remove).
+    /// The plug's bar, where the main screen's bar sits: Edit · Test plug · Connect… · ⋯ (Remove).
     private func actions(_ c: Connector) -> some View {
         HStack(spacing: 8) {
             Button {
+                afterUnlock = .edit
                 if c.locked != nil { confirmUnlock = true } else { onEdit(c, selectedPin) }
             } label: {
                 if c.locked != nil { Label("Edit", systemImage: "lock.fill") } else { Text("Edit") }
@@ -476,6 +485,13 @@ struct PlugSheet: View {
             if let onTest {
                 Button("Test plug") { onTest(c) }
                     .buttonStyle(ActionBarButtonStyle())
+            }
+            if let onConnect {
+                Button("Connect…") {
+                    afterUnlock = .connect
+                    if c.locked != nil { confirmUnlock = true } else { onConnect(c) }
+                }
+                .buttonStyle(ActionBarButtonStyle())
             }
             Menu {
                 Button("Remove plug…", role: .destructive) {

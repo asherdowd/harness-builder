@@ -5,7 +5,7 @@
 //  The app's main screen: the harness name (tap it for the harness list), the
 //  canvas with its view buttons in the corner, and the bottom action bar
 //  (+ Plug · Test harness · ⋯). Tapping a plug opens the plug sheet, whose own
-//  bar has Edit · Test plug · ⋯.
+//  bar has Edit · Test plug · Connect… · ⋯.
 //
 
 import SwiftUI
@@ -22,6 +22,7 @@ private enum ActiveSheet: Identifiable {
     case settings
     case checks
     case linkPicker(String)
+    case connect(String)
     case aiReview(UUID)
 
     var id: String { "sheet" }
@@ -36,6 +37,7 @@ private enum Panel {
     case settings
     case checks
     case linkPicker(String)
+    case connect(String)
     case aiReview(UUID)
 }
 
@@ -124,6 +126,7 @@ struct MainView: View {
                     case .settings: return .settings
                     case .checks: return .checks
                     case .linkPicker(let id): return .linkPicker(id)
+                    case .connect(let id): return .connect(id)
                     case .aiReview(let id): return .aiReview(id)
                     }
                 }
@@ -243,6 +246,7 @@ struct MainView: View {
                               wizard = WizardRequest(harnessID: store.active.id, editing: plug, startPin: pin)
                           },
                           onLink: { plug in panel = .linkPicker(plug.id) },
+                          onConnect: { plug in panel = .connect(plug.id) },
                           onTest: { plug in
                               guard let ref = store.plug(id: plug.id) else { return }
                               startTest(TestRunRequest(harnessID: ref.harness.id, scope: .plug(plug.id)))
@@ -301,6 +305,11 @@ struct MainView: View {
                 LinkPickerSheet(store: store, plugID: id, onClose: { panel = nil })
                     .presentationDetents([.large])
                     .presentationBackground(Palette.sheetBg)
+            case .connect(let id):
+                ConnectWiresSheet(store: store, plugID: id, onClose: { panel = nil })
+                    .presentationDetents([.large])
+                    .presentationBackground(Palette.sheetBg)
+                    .interactiveDismissDisabled()
             case .aiReview(let id):
                 if let chat {
                     AIReviewSheet(store: store, session: chat, messageID: id,
