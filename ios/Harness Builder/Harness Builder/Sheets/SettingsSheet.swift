@@ -2,7 +2,8 @@
 //  SettingsSheet.swift
 //  Harness Builder
 //
-//  App settings: appearance, your data, Build with AI (key and model), and about.
+//  App settings: appearance, your data, meter (continuity test), Build with
+//  AI (key and model), and about.
 //
 
 import SwiftUI
@@ -44,6 +45,9 @@ struct SettingsSheet: View {
     let onClose: () -> Void
 
     @AppStorage(AppearanceMode.storageKey) private var appearanceRaw = AppearanceMode.system.rawValue
+    @AppStorage(MeterSettings.holdKey) private var meterHold = 0.5
+    @AppStorage(MeterSettings.limitKey) private var meterLimit = 1.0
+    @State private var showLog = false
 
     @State private var backupURL: URL?
     @State private var importing = false
@@ -81,6 +85,9 @@ struct SettingsSheet: View {
 
                 header("YOUR DATA")
                 dataSection
+
+                header("METER")
+                meterSection
 
                 header("BUILD WITH AI")
                 AIKeySection()
@@ -157,6 +164,55 @@ struct SettingsSheet: View {
             }
         }
     }
+
+    private var meterSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Hold time")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.chipText)
+            SegRow(options: MeterSettings.holds.map { (Self.key($0), $0 == 0.5 ? "0.5 s" : "\(Int($0)) s") },
+                   selection: Binding(get: { Self.key(meterHold) }, set: { meterHold = Double($0) ?? 0.5 }))
+            Text("How long the probes hold continuity before the app reads the resistance.")
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.nameText)
+            Text("Flag a plain wire above")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.chipText)
+                .padding(.top, 4)
+            SegRow(options: MeterSettings.limits.map { (Self.key($0), MeterFormat.ohms($0).replacingOccurrences(of: ".00", with: "")) },
+                   selection: Binding(get: { Self.key(meterLimit) }, set: { meterLimit = Double($0) ?? 1 }))
+            Text("After the leads are zeroed. A wire with a resistor in it is checked against its own value instead.")
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.nameText)
+            if MeterLog.enabled {
+                Button(showLog ? "Hide timing log" : "Show timing log (test builds)") { showLog.toggle() }
+                    .font(.system(size: 14, weight: .semibold))
+                    .tint(Palette.amberInk)
+                    .padding(.top, 4)
+                if showLog {
+                    let lines = MeterLog.shared.lines
+                    VStack(alignment: .leading, spacing: 2) {
+                        if lines.isEmpty {
+                            Text("Nothing yet. Run a test with the meter.")
+                        }
+                        ForEach(Array(lines.enumerated().reversed()), id: \.offset) { _, l in Text(l) }
+                    }
+                    .font(.system(size: 11).monospaced())
+                    .foregroundStyle(Palette.chipText)
+                    .textSelection(.enabled)
+                    HStack {
+                        ShareLink(item: lines.joined(separator: "\n")) { Label("Share log", systemImage: "square.and.arrow.up") }
+                        Spacer()
+                        Button("Clear") { MeterLog.shared.clear() }
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .tint(Palette.amberInk)
+                }
+            }
+        }
+    }
+
+    private static func key(_ v: Double) -> String { String(v) }
 
     private func makeBackup() {
         backupURL = try? store.writeBackupFile()

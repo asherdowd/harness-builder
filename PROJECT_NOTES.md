@@ -247,8 +247,36 @@ of 2026-12-05 (Xcode's count; 361 with the test run on `ios-test-run`,
   the pins; OK, Back, Problem, Exit; a summary at the end. Checks come from
   `Model/TestRun.swift`: each same-wire link once from its first pin, pins
   with no other end skipped, wires that continue on another harness listed.
-  Nothing is saved; the screen stays awake. The meter (#12) will drive the
-  same `record` step later.
+  The screen stays awake.
+- Continuity test with the Pokit Pro (#12 phase 1; branch `ios-meter`, from
+  `ios-test-run`; mockup `design/poc/test-run-meter.html` approved
+  2026-12-29; manual checks K52 to K66 still to do on a phone). After the
+  power check: connect the meter, the switch to the middle (read live), zero
+  the leads, or test without a meter. Per wire: continuity held for the hold
+  time (0.5 / 1 / 2 s, Settings › Meter) fills a ring, then the app swaps to
+  resistance, skips the first reading, takes the median of the next three,
+  takes off the leads and passes (at or under the limit, 1 Ω default) or
+  flags. Lift to move on. A flag sets the pin's confidence to Low and offers
+  Test again now, Test at the end (a retest round after the last wire),
+  There's a part in this wire… (resistor with expected Ω ± 10%, diode, or
+  fuse/switch/relay; saved on the harness and used by later runs) or Problem.
+  A wire with only one pin on this harness is an off-canvas step to accept.
+  Results are saved on each pin (`Pin.test`: result, ohms, date, meter, and
+  the confidence before a flag); results add up over runs. A plug locks
+  (`Connector.locked`) once every wired pin is done; the harness reads
+  "Continuity tested" once every plug has. Editing a locked plug asks to
+  unlock first; any change to a pin's wiring (by hand or by the assistant)
+  clears the marks on that wire at both ends and unlocks its plugs
+  (`Model/Continuity.swift`, run from `HarnessStore.commit`). Exports: a
+  Continuity column, a continuity table at the end of the PDF, CSV columns.
+  Bluetooth: `Meter/PokitMeter.swift`, documented writes only (settings and
+  Find); idle on connect and at the end. Readings every 50 ms: at 20–25 ms
+  continuity never settles (tips apart read 15–24 with status 1, so the meter
+  beeps nonstop and a real touch looks the same); found on the phone
+  2026-12-30. The mode is sent again when the switch returns to the middle,
+  and if no reading arrives for 1.5 s. Timing log in Settings in TestFlight
+  and debug builds. Not built yet: the assistant recognizing parts you
+  mention (planned for #36).
 - Fixed on this branch: PNG export is capped at 8192 pixels tall (was
   10000). `pngData()` returns nil above about 8192, so big harnesses with the
   wire table failed to export as PNG. This bug is also in 1.0 (build 1).

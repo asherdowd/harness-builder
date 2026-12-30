@@ -91,6 +91,9 @@ struct HarnessMenuSheet: View {
                 .buttonStyle(.bordered)
                 .tint(Palette.amberInk)
                 .padding(.top, 6)
+                if let h = harness, Continuity.status(of: h).total > 0 {
+                    ContinuityStatusBox(harness: h)
+                }
             }
 
             Button {

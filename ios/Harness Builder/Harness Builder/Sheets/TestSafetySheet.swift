@@ -19,7 +19,7 @@ struct TestSafetyWarning: View {
         ("Power off.", "Disconnect the battery, or pull the fuse for the circuit, before checking continuity."),
         ("Never probe airbag wiring", "(SRS, usually yellow connectors). A meter can set an airbag off."),
         ("Never touch high-voltage wiring", "on hybrid or electric vehicles (orange cables)."),
-        ("Use continuity mode only.", "A meter left on current (amps) across a live circuit can blow its fuse or arc."),
+        ("Continuity and resistance only.", "With a Pokit, the app sets the meter itself; keep its switch in the middle. Never leave a meter on current (A): across a live circuit it can blow its fuse or arc."),
         ("Don't bridge pins.", "Touch one pin at a time and keep the probe tip off its neighbors."),
     ]
 

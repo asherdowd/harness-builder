@@ -203,8 +203,8 @@ struct MainView: View {
             Text("You were in the middle of \(name.isEmpty ? "a plug" : "\"\(name)\""). Pick up where you left off, or discard it.")
         }
         .fullScreenCover(item: $testRun) { req in
-            if let h = store.harnesses.first(where: { $0.id == req.harnessID }) {
-                TestRunFlow(harness: h, harnesses: store.harnesses, scope: req.scope, onClose: { testRun = nil })
+            if store.harnesses.contains(where: { $0.id == req.harnessID }) {
+                TestRunFlow(store: store, harnessID: req.harnessID, scope: req.scope, onClose: { testRun = nil })
                     .preferredColorScheme(AppearanceMode.from(appearanceRaw).scheme)
             }
         }

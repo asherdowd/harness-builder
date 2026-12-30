@@ -69,8 +69,12 @@ final class HarnessStore {
 
     // MARK: saving
 
-    private func commit(_ change: (inout AppState) -> Void) {
+    /// Applies a change and saves. Unless `invalidate` is false, continuity
+    /// marks on wires whose pins changed are cleared (Continuity.invalidate).
+    private func commit(invalidate: Bool = true, _ change: (inout AppState) -> Void) {
+        let before = state
         change(&state)
+        if invalidate { state = Continuity.invalidate(old: before, new: state) }
         save()
     }
 
@@ -133,13 +137,38 @@ final class HarnessStore {
         if !next.harnesses.contains(where: { $0.id == next.activeID }) {
             next.activeID = next.harnesses[0].id
         }
-        commit { $0 = next }
+        commit(invalidate: false) { $0 = next }
     }
 
     /// Swaps in a whole new state and saves it. Used by the AI apply and undo,
     /// which have already checked that the new state is what the user approved.
     func replaceState(_ next: AppState) {
-        commit { $0 = next }
+        commit(invalidate: false) { $0 = next }
+    }
+
+    // MARK: continuity
+
+    /// Writes a finished (or stopped) test run onto the harness's pins and
+    /// locks plugs that are now complete. Returns the ids of plugs locked now.
+    @discardableResult
+    func saveTestRun(_ run: TestRun, harnessID: String, meter: String?, date: Date = Date()) -> [String] {
+        guard let hi = state.harnesses.firstIndex(where: { $0.id == harnessID }) else { return [] }
+        var locked: [String] = []
+        commit { s in
+            locked = Continuity.apply(run, to: &s.harnesses[hi], date: Continuity.stamp(date), meter: meter)
+        }
+        return locked
+    }
+
+    /// Unlocks a plug for editing. Its continuity marks stay until a wire changes.
+    func unlockPlug(id: String) {
+        updatePlug(id: id) { $0.locked = nil }
+    }
+
+    /// Adds, replaces or (with nil) removes the part between two pins.
+    func setPart(_ part: WirePart?, between a: PinKey, _ b: PinKey, harnessID: String) {
+        guard let hi = state.harnesses.firstIndex(where: { $0.id == harnessID }) else { return }
+        commit { Continuity.setPart(part, between: a, b, in: &$0.harnesses[hi]) }
     }
 
     // MARK: reading

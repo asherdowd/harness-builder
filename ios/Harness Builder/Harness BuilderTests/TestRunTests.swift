@@ -66,8 +66,11 @@ struct TestRunTests {
         var h = here
         h.connectors.append(Fixture.connector("F", name: "Fox", pins: [w(1, "W9")]))
         let run = TestRun(harness: h, harnesses: [h, dash, lone], scope: .harness)
-        // W9 has one pin here: no check, but it's listed with both harnesses it reaches.
-        #expect(!run.checks.contains { $0.wireKey == "W9|wire" })
+        // W9 has one pin here: an off-canvas step naming both harnesses it reaches.
+        let off = run.checks.first { $0.wireKey == "W9|wire" }
+        #expect(off?.isOff == true)
+        #expect(off?.offTo == ["Dash", "Lights"])
+        #expect(off?.a == off?.b)
         let w9 = run.elsewhere.first { $0.pin.plugID == "F" }
         #expect(w9?.harnesses == ["Dash", "Lights"])
         // W2 is checked here and also listed, from its first pin.
@@ -78,15 +81,15 @@ struct TestRunTests {
     @Test func okProblemAndBackMoveThroughTheChecks() {
         var run = TestRun(harness: harness(), harnesses: [harness()], scope: .harness)
         #expect(!run.canGoBack)
-        run.record(.ok)
+        run.record(.pass)
         run.record(.problem)
         #expect(run.index == 2)
         run.back()
         #expect(run.index == 1)
         #expect(run.problemCount == 0)
         run.record(.problem)
-        run.record(.ok)
-        run.record(.ok)
+        run.record(.pass)
+        run.record(.pass)
         #expect(run.isFinished)
         #expect(run.okCount == 3)
         #expect(run.problemCount == 1)
@@ -94,18 +97,48 @@ struct TestRunTests {
         let problem = run.problems.map { "\($0.a.plugID)\($0.a.number)>\($0.b.plugID)\($0.b.number)" }
         #expect(problem == ["A2>B1"])
         // Recording after the end does nothing.
-        run.record(.ok)
+        run.record(.pass)
         #expect(run.okCount == 3)
     }
 
     @Test func exitingEarlyLeavesTheRestNotChecked() {
         var run = TestRun(harness: harness(), harnesses: [harness()], scope: .harness)
-        run.record(.ok)
+        run.record(.pass)
         run.stop()
         #expect(run.isFinished)
         #expect(run.current == nil)
         #expect(run.okCount == 1)
         #expect(run.notCheckedCount == 3)
+    }
+
+    @Test func aWireWithNoOtherEndIsAnOffCanvasStep() {
+        var h = harness()
+        h.connectors[0].rows[0].pins[2] = w(3, "W5")
+        let run = TestRun(harness: h, harnesses: [h], scope: .harness)
+        #expect(names(run) == ["A1>C1", "A2>B1", "A3>A3", "B2>C2", "B2>C3"])
+        #expect(run.checks[2].offTo == [])
+    }
+
+    @Test func setAsideWiresComeBackInARetestRound() {
+        var run = TestRun(harness: harness(), harnesses: [harness()], scope: .harness)
+        run.record(CheckResult(result: .pass, ohms: 0.3, metered: true))
+        run.testAtTheEnd(ohms: 3.9)
+        run.record(.pass)
+        run.testAtTheEnd(ohms: nil)
+        #expect(run.needsRetestRound)
+        #expect(!run.isFinished)
+        #expect(run.flagCount == 2)
+        #expect(run.setAsideChecks.map(\.wireKey) == ["W2|wire", "W3|wire"])
+        run.startRetestRound()
+        #expect(run.round == 2)
+        #expect(run.roundCount == 2)
+        #expect(run.current?.wireKey == "W2|wire")
+        run.record(CheckResult(result: .pass, ohms: 0.4, metered: true))
+        // Setting aside again in the retest round doesn't start another round.
+        run.testAtTheEnd(ohms: 5)
+        #expect(run.isFinished)
+        #expect(run.okCount == 3)
+        #expect(run.flagCount == 1)
     }
 
     @Test func theRouteRunsFromBothPinsToTheTrunk() throws {

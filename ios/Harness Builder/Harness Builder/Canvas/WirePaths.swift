@@ -212,6 +212,17 @@ extension WirePaths {
 
     /// The route for one test check: a leg from each of its two pins and the trunk between them.
     static func checkRoute(layout: HarnessLayout, check: TestCheck) -> WireRoute? {
+        if let away = check.offTo {
+            // One leg to the trunk, then down and off the drawing.
+            guard let p = pinPoint(layout: layout, plugID: check.a.plugID, number: check.a.number),
+                  let item = layout.items.first(where: { $0.id == check.a.plugID }) else { return nil }
+            let y = item.y + item.height / 2 + 4
+            let laneX = layout.shiftX
+            let end = CGPoint(x: laneX, y: y + 70)
+            return WireRoute(id: check.wireKey, color: check.color,
+                             lines: [[p, CGPoint(x: p.x, y: y), CGPoint(x: laneX, y: y)], [CGPoint(x: laneX, y: y), end]],
+                             elsewhere: away.isEmpty ? ["off canvas"] : away, stubEnd: end, pinCount: 1)
+        }
         var lines: [[CGPoint]] = []
         var ys: [CGFloat] = []
         let laneX = layout.shiftX
