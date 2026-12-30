@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Test run with a meter (POC)</title>
+<meta name="claude:search" content="Clickable phone mockup of a harness continuity test run driven by a Bluetooth multimeter. Step through connecting the meter, setting its switch, zeroing the leads, then probing each wire: a hold ring fills, the app takes a resistance reading, and the wire passes or is flagged. Simulation controls beside the phone set the wire's resistance and the meter's state.">
+<style>
+:root{--bg-neutral:#eceae4;--fill-ghost-selected:rgba(0,0,0,.12);--text-secondary:#5f5e5a;--border:#b9b6ad;color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg-neutral:#22252b;--fill-ghost-selected:rgba(255,255,255,.16);--text-secondary:#a4a8b0;--border:#4a515c}:root:not([data-theme=light]) body{background:#15171b;color:#eee}}
+:root[data-theme=dark]{--bg-neutral:#22252b;--fill-ghost-selected:rgba(255,255,255,.16);--text-secondary:#a4a8b0;--border:#4a515c}:root[data-theme=dark] body{background:#15171b;color:#eee}
+*{box-sizing:border-box;min-width:0}
+body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:16px;-webkit-user-select:none;user-select:none}
+.wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;max-width:900px}
+.col{flex:1 1 360px;max-width:420px}
+h1{font-size:17px;font-weight:600;margin:0 0 4px}
+.note{font-size:13px;color:var(--text-secondary);margin:0 0 12px;max-width:860px}
+button{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer;min-height:36px}
+button:focus-visible{outline:2px solid #e2a355;outline-offset:2px}
+.phone{position:relative;background:#12151a;border-radius:18px;overflow:hidden;height:620px;color:#eef0f3;touch-action:none}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+.sheet{padding:22px 20px;overflow:auto;flex:1;display:flex;flex-direction:column}
+.sheet h2{font-size:20px;margin:6px 0 10px}
+.sheet p,.sheet li{font-size:14px;line-height:1.4;color:#c9ced6}
+.sheet ul{padding-left:18px;margin:8px 0 14px}
+.sheet li{margin-bottom:8px}
+.sheet b{color:#fff}
+.grow{flex:1}
+.primary{display:block;width:100%;padding:15px;border:none;border-radius:14px;background:#e2a355;color:#1b1406;font-weight:700;font-size:17px}
+.primary:disabled{background:#3a3f48;color:#7c8592}
+.ghost{display:block;width:100%;padding:12px;border:none;background:transparent;color:#e2a355;font-weight:600;font-size:15px;margin-top:6px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:14px 0;color:#eef0f3}
+.check input{width:22px;height:22px;margin:0;accent-color:#e2a355}
+.state{display:flex;gap:12px;align-items:center;background:#1b1f26;border-radius:14px;padding:14px;margin:10px 0}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.state b{display:block;font-size:15px}
+.state span{font-size:13px;color:#9aa3af}
+.tip{background:#1b1f26;border-left:3px solid #e2a355;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:13px;color:#c9ced6}
+.slider{position:relative;height:66px;margin:14px 4px 6px}
+.track{position:absolute;left:0;right:0;top:34px;height:10px;border-radius:5px;background:#262b33}
+.marks{display:flex;justify-content:space-between;font-size:13px;color:#9aa3af;font-weight:600}
+.marks span{width:33%;text-align:center}
+.knob{position:absolute;top:26px;width:44px;height:26px;border-radius:7px;background:#0d0f12;border:2px solid #7c8794;transition:left .35s}
+.knob.ok{border-color:#3c9548}
+.zero{font-size:44px;font-weight:700;text-align:center;margin:18px 0 4px}
+#cv{display:block;width:100%;flex:1}
+.top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.top button{pointer-events:auto;border:none;background:rgba(38,43,51,.9);color:#cfd4db;border-radius:16px;padding:6px 12px;font-size:13px}
+.count{font-size:12px;color:#9aa3af;background:rgba(38,43,51,.9);border-radius:12px;padding:5px 10px}
+.mtr{display:inline-flex;gap:6px;align-items:center}
+.mtr i{width:8px;height:8px;border-radius:50%;background:#3c9548;display:inline-block}
+.pill{position:absolute;left:50%;top:52px;transform:translateX(-50%);background:rgba(27,31,38,.95);border:1px solid #4a515c;border-radius:14px;padding:9px 16px;font-size:16px;font-weight:600;white-space:nowrap;text-align:center;min-width:250px}
+.pill small{display:block;font-size:12px;font-weight:500;color:#9aa3af;margin-top:2px}
+.pill .status{display:block;font-size:15px;margin-top:6px;font-weight:700;min-height:20px}
+.pill svg{position:absolute;inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px);pointer-events:none;overflow:visible}
+.flagbar{position:absolute;left:12px;right:12px;bottom:96px;background:#3d2a0e;border:1.5px solid #e2a355;border-radius:14px;padding:12px 14px;font-size:14px;display:none}
+.flagbar b{display:block;font-size:15px;margin-bottom:6px}
+.flagbar .row{display:flex;gap:8px;margin-top:8px}
+.flagbar .row button{flex:1;border:none;border-radius:10px;padding:10px;background:#262b33;color:#eef0f3;font-weight:600}
+.flagbar .row button.go{background:#e2a355;color:#1b1406}
+.bottom{padding:12px 14px 16px;display:flex;gap:10px;align-items:center;background:#12151a}
+.small{border:none;background:#262b33;color:#cfd4db;border-radius:12px;padding:14px 12px;font-size:14px;min-width:72px}
+.okm{flex:1;border:none;border-radius:12px;padding:14px;background:#262b33;color:#cfd4db;font-weight:600;font-size:14px}
+.flash{position:absolute;inset:0;background:rgba(60,149,72,.28);opacity:0;pointer-events:none;transition:opacity .25s}
+.res{display:flex;gap:10px;margin:12px 0}
+.res div{flex:1;background:#1b1f26;border-radius:12px;padding:12px;text-align:center;font-size:13px;color:#9aa3af}
+.res b{display:block;font-size:26px;color:#eef0f3}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 10px}
+td{padding:7px 4px;border-bottom:1px solid #262b33;color:#c9ced6}
+td.n{text-align:right;font-variant-numeric:tabular-nums;color:#eef0f3;font-weight:600}
+td.f{color:#e2a355}
+td.p{color:#e0533f}
+.controls{background:var(--bg-neutral);border-radius:12px;padding:12px;font-size:13px}
+.controls h3{font-size:13px;margin:12px 0 4px}
+.controls h3:first-child{margin-top:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 auto}
+.seg button.sel{background:var(--fill-ghost-selected);font-weight:600}
+.probe{display:block;width:100%;margin-top:10px;padding:16px;border-radius:12px;border:none;background:#2f6fd6;color:#fff;font-weight:700;font-size:15px}
+.probe small{display:block;font-weight:500;font-size:12px;opacity:.85}
+.controls p{margin:6px 0;color:var(--text-secondary)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.flagbar{max-height:62%;overflow:auto}
+.flagbar .row{flex-wrap:wrap}
+.flagbar .row button{flex:1 1 40%}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.msheet{background:#1b1f26;border-radius:18px 18px 0 0;padding:18px 18px 20px;width:100%}
+.msheet h2{font-size:18px;margin:0 0 10px}
+.msheet p{font-size:14px;color:#c9ced6;line-height:1.4}
+.opt{display:flex;gap:10px;align-items:flex-start;background:#12151a;border-radius:12px;padding:10px 12px;margin:6px 0;font-size:13px;color:#9aa3af}
+.opt input[type=radio]{width:20px;height:20px;margin:2px 0 0;accent-color:#e2a355;flex:none}
+.opt b{display:block;color:#eef0f3;font-size:14px}
+.opt input[inputmode]{font:inherit;width:62px;background:#262b33;color:#eef0f3;border:1px solid #4a515c;border-radius:6px;padding:3px 6px}
+.warn{font-size:13px!important;color:#f3c98f!important}
+.hstat{background:#1b1f26;border-radius:12px;padding:12px;margin-bottom:6px}
+.hstat b{display:block;font-size:15px}
+.hstat span{font-size:13px;color:#9aa3af}
+.prow{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid #262b33;font-size:14px}
+.prow span{color:#9aa3af;font-size:13px;flex:1}
+.lockbtn{border:1px solid #3c9548;border-radius:10px;padding:6px 10px;min-height:36px;background:transparent}
+</style>
+</head>
+<body>
+<h1>Test run with a Pokit meter (phase 1 of #12)</h1>
+<p class="note">HTML proof of concept, 2026-12-29. Not app code. Each wire: probes on both pins, the ring fills while continuity holds, then the app swaps to resistance ("Hold still… reading") and passes or flags the wire. A flag drops the wire to confidence Low and offers Test again now, Test at the end, a part in the wire, or Problem. Wires that go off canvas get their own step. A plug locks itself once every wire on it is done; the harness reads "Continuity tested" once every plug has. Use the blue button (or hold the space bar) as "probes on the pins".</p>
+
+<div class="wrap">
+<div class="col">
+<div class="phone" id="phone">
+
+  <!-- 1. Safety warning -->
+  <div class="screen on" id="s-warn">
+    <div class="sheet">
+      <svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><path d="M17 2 32 28H2z" fill="none" stroke="#e2a355" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 11v8M17 23v1" stroke="#e2a355" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <h2>Before you test</h2>
+      <p>Probing wiring can damage parts of the vehicle or hurt you if it's done on the wrong circuit.</p>
+      <ul>
+        <li><b>Power off.</b> Disconnect the battery, or pull the fuse for the circuit.</li>
+        <li><b>Never probe airbag wiring</b> (SRS, usually yellow connectors).</li>
+        <li><b>Never touch high-voltage wiring</b> on hybrid or electric vehicles (orange cables).</li>
+        <li><b>The app sets the meter to continuity and resistance only.</b> Never leave the switch on A.</li>
+        <li><b>Don't bridge pins.</b> One pin at a time; keep the tip off its neighbors.</li>
+      </ul>
+      <p>The app can't see whether a circuit is live. You're responsible for working safely.</p>
+      <label class="check"><input type="checkbox" id="ack"> I understand</label>
+      <button class="primary" id="warnNext" disabled>Continue</button>
+      <button class="ghost" data-go="exit">Cancel</button>
+    </div>
+  </div>
+
+  <!-- 2. Power off? -->
+  <div class="screen" id="s-power">
+    <div class="sheet" style="justify-content:center">
+      <svg width="64" height="48" viewBox="0 0 64 48" aria-label="12 volt battery" role="img">
+        <rect x="11" y="4" width="10" height="7" rx="1.5" fill="#c9372c"/>
+        <rect x="43" y="4" width="10" height="7" rx="1.5" fill="#8b93a1"/>
+        <rect x="3" y="10" width="58" height="34" rx="5" fill="#262b33" stroke="#e2a355" stroke-width="2"/>
+        <path d="M12 21h8M16 17v8" stroke="#c9372c" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M44 21h8" stroke="#cfd4db" stroke-width="2.6" stroke-linecap="round"/>
+        <text x="32" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#cfd4db" font-family="-apple-system,system-ui,sans-serif">12V</text>
+      </svg>
+      <h2>Is the power off?</h2>
+      <p>Battery disconnected or the circuit's fuse pulled, for <b>Engine harness</b>.</p>
+      <p style="color:#9aa3af">5 wires to check, plug EH-01 first.</p>
+      <div class="grow"></div>
+      <button class="primary" id="powerYes">Yes, the power is off</button>
+      <button class="ghost" data-go="exit">Cancel</button>
+    </div>
+  </div>
+
+  <!-- 3. Connect the meter -->
+  <div class="screen" id="s-connect">
+    <div class="sheet">
+      <h2>Connect your meter</h2>
+      <div class="state"><span class="dot" id="cDot"></span><div><b id="cTitle"></b><span id="cSub"></span></div></div>
+      <div id="cTips"></div>
+      <div class="grow"></div>
+      <button class="primary" id="connNext" disabled>Continue</button>
+      <button class="ghost" id="noMeter">Test without a meter (tap OK for each wire)</button>
+    </div>
+  </div>
+
+  <!-- 4. Switch -->
+  <div class="screen" id="s-switch">
+    <div class="sheet">
+      <h2 id="swTitle">Move the switch to the middle</h2>
+      <p>The middle position (Ω mA) is for continuity and resistance. The app is watching the switch.</p>
+      <div class="slider" aria-label="Meter switch">
+        <div class="marks"><span>V</span><span>Ω mA ·))</span><span>A</span></div>
+        <div class="track"></div><div class="knob" id="knob"></div>
+      </div>
+      <div class="state"><span class="dot" id="swDot"></span><div><b id="swState"></b><span id="swSub"></span></div></div>
+      <div class="tip" id="swTip" style="display:none">The app shows the wrong position? Slide the switch to each end and back to the middle.</div>
+      <div class="grow"></div>
+      <button class="primary" id="swNext" disabled>Continue</button>
+    </div>
+  </div>
+
+  <!-- 5. Zero the leads -->
+  <div class="screen" id="s-zero">
+    <div class="sheet">
+      <h2>Zero the leads</h2>
+      <p>Touch the probe tips together and hold. The app measures the leads and takes that off every reading.</p>
+      <div class="zero" id="zVal">—</div>
+      <p style="text-align:center;color:#9aa3af" id="zSub">Waiting for the tips to touch</p>
+      <div class="grow"></div>
+      <button class="primary" id="zNext" disabled>Start testing</button>
+      <button class="ghost" id="zSkip">Skip (readings include the leads)</button>
+    </div>
+  </div>
+
+  <!-- 6. Test -->
+  <div class="screen" id="s-test">
+    <div style="position:relative;flex:1;display:flex">
+      <svg id="cv" viewBox="0 0 340 520" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="top"><button id="exitBtn">✕ Exit</button><span class="count"><span class="mtr" id="mtr"><i></i>Meter</span> · <span id="count">1 of 6</span></span></div>
+      <div class="pill" id="pill"><span id="pillText"></span><small id="pillSub"></small><span class="status" id="pillStatus"></span><svg id="ring"></svg></div>
+      <div class="flagbar" id="flagbar"><b id="flagTitle"></b><span id="flagSub"></span><div class="row" id="flagRow"></div></div>
+      <div class="flash" id="flash"></div>
+    </div>
+    <div class="bottom">
+      <button class="small" id="backBtn">Back</button>
+      <button class="okm" id="okBtn">OK without the meter</button>
+      <button class="small" id="probBtn">Problem</button>
+    </div>
+    <!-- part sheet -->
+    <div class="modal" id="partSheet">
+      <div class="msheet">
+        <h2>What's in this wire?</h2>
+        <label class="opt"><input type="radio" name="part" value="res" checked><span><b>Resistor</b>Expected <input id="partOhms" inputmode="decimal" size="5"> Ω ± 10%</span></label>
+        <label class="opt"><input type="radio" name="part" value="diode"><span><b>Diode</b>Can't be tested with continuity. Counts as checked.</span></label>
+        <label class="opt"><input type="radio" name="part" value="fuse"><span><b>Fuse, switch or relay</b>Fit the fuse or close the switch to test it, or skip it.</span></label>
+        <p class="warn">Only choose this if there's really a part here. Otherwise a bad wire would pass every test from now on.</p>
+        <button class="primary" id="partSave">Save to this wire</button>
+        <button class="ghost" id="partCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6b. Retest round -->
+  <div class="screen" id="s-round">
+    <div class="sheet" style="justify-content:center">
+      <h2 id="roundTitle">2 wires to test again</h2>
+      <p>You set these aside during the run. Check the probe contact and test each one again.</p>
+      <div id="roundList"></div>
+      <div class="grow"></div>
+      <button class="primary" id="roundGo">Start</button>
+      <button class="ghost" id="roundSkip">Skip, leave them flagged</button>
+    </div>
+  </div>
+
+  <!-- 7. Done -->
+  <div class="screen" id="s-done">
+    <div class="sheet">
+      <h2 id="doneTitle">Done</h2>
+      <div class="hstat" id="hStat"></div>
+      <div class="res"><div><b id="nOk">0</b>Passed</div><div><b id="nFlag">0</b>Flagged</div><div><b id="nProb">0</b>Problem</div></div>
+      <div id="plugList"></div>
+      <table id="resTable"></table>
+      <p style="color:#9aa3af;font-size:13px" id="zNote"></p>
+      <p style="color:#9aa3af;font-size:13px">Saved to each pin: ohms, result, date and meter. Shows on the plug sheet, and in the CSV and wire table. Exports show "Continuity tested · date" with a link to this table.</p>
+      <button class="primary" id="toCanvas">Back to the harness</button>
+      <button class="ghost" id="again">Test again</button>
+    </div>
+  </div>
+
+  <!-- Canvas after the run -->
+  <div class="screen" id="s-exit">
+    <div class="sheet">
+      <h2>Engine harness</h2>
+      <p id="cvStat" style="margin-top:0"></p>
+      <p style="color:#9aa3af;font-size:13px;margin-top:0">Stand-in for the harness canvas. The meter is set to idle. Tap a lock to unlock a plug.</p>
+      <div id="cvPlugs"></div>
+      <div class="grow"></div>
+      <button class="primary" id="restart">Start a test run</button>
+    </div>
+    <div class="modal" id="unlockSheet">
+      <div class="msheet">
+        <h2 id="ulTitle">Unlock EH-01?</h2>
+        <p id="ulText"></p>
+        <p style="color:#9aa3af;font-size:13px">Suggestions from the assistant that change a locked plug ask this first too.</p>
+        <button class="primary" id="ulGo">Unlock</button>
+        <button class="ghost" id="ulCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="col">
+<div class="controls">
+  <h3>Simulate: probes</h3>
+  <button class="probe" id="probe">Hold = probes on the pins<small>or hold the space bar. Release = lift the probes.</small></button>
+  <h3>Simulate: this wire reads</h3>
+  <div class="seg" id="wireSeg">
+    <button data-w="good" class="sel">Good 0.4 Ω</button><button data-w="high">High 3.9 Ω</button><button data-w="res">Resistor 1.52 Ω</button><button data-w="pulse">Bad contact</button><button data-w="open">Open</button>
+  </div>
+  <h3>Simulate: meter</h3>
+  <div class="seg" id="meterSeg">
+    <button data-m="found" class="sel">Found</button><button data-m="asleep">Asleep</button><button data-m="pokit">Pokit app open</button>
+  </div>
+  <h3>Simulate: switch (as the meter reports it)</h3>
+  <div class="seg" id="swSeg"><button data-s="0">V</button><button data-s="1">Middle</button><button data-s="2" class="sel">A</button></div>
+  <h3>Settings › Meter</h3>
+  <p>Hold time</p>
+  <div class="seg" id="holdSeg"><button data-h="0.5" class="sel">0.5 s</button><button data-h="1">1 s</button><button data-h="2">2 s</button></div>
+  <p>Flag a plain wire above (after zeroing)</p>
+  <div class="seg" id="limSeg"><button data-l="0.5">0.5 Ω</button><button data-l="1" class="sel">1 Ω</button><button data-l="2">2 Ω</button><button data-l="5">5 Ω</button></div>
+  <p style="margin-top:10px">Try: wire 2 on "Resistor 1.52 Ω" → There's a part in this wire… → Resistor. Wire 3 on "High" → Test at the end. Step 5 is a wire that goes off canvas. Tap Back to retest a wire after marking its part.</p>
+  <p>Real hardware, from the tests: readings every 25 ms, continuity pulses near 30 Ω, a swap to resistance gives its first good value in 0.3–0.45 s (the first reading after a swap is skipped).</p>
+</div>
+</div>
+</div>
+
+<script>
+{
+const C={BLK:'#0d0d0d',WHT:'#f4f2ec',RED:'#c9372c',BLU:'#2f6fd6',GRN:'#3c9548',YEL:'#e8c332',ORN:'#e08a2e',BRN:'#6b4630',PNK:'#e493b3',GRY:'#8b9096'};
+const N={BLK:'Black',WHT:'White',RED:'Red',BLU:'Blue',GRN:'Green',YEL:'Yellow',ORN:'Orange',BRN:'Brown',PNK:'Pink',GRY:'Gray'};
+const plugs=[
+{id:'EH-01',y:62,pins:['BLK','GRN/WHT',null,'YEL']},
+{id:'EH-02',y:142,pins:['RED','BRN','GRY']},
+{id:'EH-03',y:222,pins:['BLU/BLK','WHT']},
+{id:'EH-04',y:302,pins:['ORN','PNK','GRN/WHT','BLK']},
+{id:'EH-05',y:382,pins:['YEL','RED',null]},
+{id:'EH-06',y:462,pins:['GRY','BLU/BLK']}];
+const nets=[['EH-01',1,'EH-04',2],['EH-02',0,'EH-05',1],['EH-03',0,'EH-06',1],['EH-01',3,'EH-05',0],['EH-01',0,'EH-04',3]];
+const offs=[['EH-02',2,'Body harness']];
+const lanes=[-4.5,-1.5,1.5,4.5,0,3];
+const TX=170,BW=84,BH=34,SP=17;
+const geo=(p,i)=>{const left=i%2==0;const cx=left?72:268;const n=p.pins.length;const x0=cx-(n-1)*SP/2;return{left,cx,pins:p.pins.map((c,k)=>({x:x0+k*SP,y:p.y,c}))}};
+const G=plugs.map(geo);
+const pi=id=>plugs.findIndex(p=>p.id==id);
+const pinAt=(id,k)=>G[pi(id)].pins[k];
+const steps=[...nets.map((n,k)=>{let a=[n[0],n[1]],b=[n[2],n[3]];if(pi(b[0])<pi(a[0])||(b[0]==a[0]&&b[1]<a[1]))[a,b]=[b,a];return{type:'wire',a,b,k}}),
+  ...offs.map((o,j)=>({type:'off',a:[o[0],o[1]],to:o[2],k:5}))]
+  .sort((s,t)=>pi(s.a[0])-pi(t.a[0])||s.a[1]-t.a[1]);
+const route=st=>{const li=st.k;const a=pinAt(...st.a);const lx=TX+lanes[li];const ya=a.y+BH/2+5+li*2.2;
+  if(st.type=='off'){const yb=508;return{d:`M${a.x},${a.y} L${a.x},${ya} L${lx},${ya} L${lx},${yb}`,end:[lx,yb],box:[Math.min(a.x,lx)-40,a.y,Math.max(a.x,lx)+40,yb]}}
+  const b=pinAt(...st.b);const yb=b.y+BH/2+5+li*2.2;
+  return{d:`M${a.x},${a.y} L${a.x},${ya} L${lx},${ya} L${lx},${yb} L${b.x},${yb} L${b.x},${b.y}`,box:[Math.min(a.x,b.x,lx),Math.min(a.y,b.y),Math.max(a.x,b.x,lx),Math.max(ya,yb)]}};
+const wire=(d,code,w,anim,dashed)=>{const [m,s]=code.split('/');let o='';const len=900;const st=anim?`stroke-dasharray:${len};stroke-dashoffset:${len};animation:dr .7s ease-out forwards`:'';if(m=='BLK'||m=='BRN')o+=`<path d="${d}" fill="none" stroke="#7c8794" stroke-width="${w+1.6}" stroke-linejoin="round" style="${st}"/>`;o+=`<path d="${d}" fill="none" stroke="${C[m]}" stroke-width="${w}" stroke-linejoin="round" style="${st}"/>`;if(s)o+=`<path d="${d}" fill="none" stroke="${C[s]}" stroke-width="${w}" stroke-dasharray="3 7" stroke-linejoin="round" ${anim?'style="opacity:0;animation:fi .3s .6s forwards"':''}/>`;return o};
+const lab=s=>s.type=='off'?`${s.a[0]} ${s.a[1]+1} → off canvas`:`${s.a[0]} ${s.a[1]+1} → ${s.b[0]} ${s.b[1]+1}`;
+const colorName=code=>code.split('/').map(t=>N[t]).join(' / ');
+
+const $=id=>document.getElementById(id);
+const svg=$('cv');
+const S={meter:'found',sw:2,wireKind:'good',hold:0.5,limit:1,zero:null,useMeter:true,probes:false};
+const OHMS={good:0.4,high:3.9,res:1.52};
+const LEADS=0.2,TODAY='Dec 29, 2026';
+let results=[],parts={},order=[],pos=0,round=1,later2=[],locked={},lastOhms=null;
+let phase='idle',raf=0,timers=[],vb=[0,0,340,520],vbAnim=0;
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const clearTimers=()=>{timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf)};
+const cur=()=>order[pos];
+
+const show=name=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id=='s-'+name));if(name=='connect')drawConnect();if(name=='switch')drawSwitch();if(name=='zero')drawZero();if(name=='exit')drawCanvas()};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+$('ack').onchange=e=>$('warnNext').disabled=!e.target.checked;
+$('warnNext').onclick=()=>show('power');
+$('powerYes').onclick=()=>show('connect');
+$('restart').onclick=()=>{$('ack').checked=false;$('warnNext').disabled=true;S.useMeter=true;show('warn')};
+$('again').onclick=$('restart').onclick;
+$('toCanvas').onclick=()=>show('exit');
+$('exitBtn').onclick=finish;
+
+// --- connect ---
+const tip=t=>`<div class="tip">${t}</div>`;
+function drawConnect(){
+  const m=S.meter;
+  const st={found:['#3c9548','Connected: PokitPro','It flashed its color once. Battery good.'],
+    asleep:['#e2a355','Looking for your meter…','Not found yet'],
+    pokit:['#e2a355','Looking for your meter…','Not found yet']}[m];
+  $('cDot').style.background=st[0];$('cTitle').textContent=st[1];$('cSub').textContent=st[2];
+  $('cTips').innerHTML=m=='found'?'':tip('<b>Press the meter\'s button twice</b> to wake it.')+tip('Still not found? <b>Close the Pokit app</b> or turn off Bluetooth on other devices. The meter connects to one app at a time.');
+  $('connNext').disabled=m!='found';
+}
+$('connNext').onclick=()=>show('switch');
+$('noMeter').onclick=()=>{S.useMeter=false;startTest()};
+
+// --- switch ---
+function drawSwitch(){
+  const pos=['V','Middle (Ω mA)','A'][S.sw];
+  $('knob').style.left=`calc(${[8,50,92][S.sw]}% - 22px)`;
+  const ok=S.sw==1;$('knob').classList.toggle('ok',ok);
+  $('swDot').style.background=ok?'#3c9548':'#e2a355';
+  $('swState').textContent=ok?'Switch is in the middle':'Switch reads: '+pos;
+  $('swSub').textContent=ok?'Ready for continuity and resistance':'Waiting for the middle position';
+  $('swTitle').textContent=ok?'Switch set':'Move the switch to the middle';
+  $('swTip').style.display=ok?'none':'block';
+  $('swNext').disabled=!ok;
+}
+$('swNext').onclick=()=>show('zero');
+
+// --- zero ---
+function drawZero(){S.zero=null;$('zVal').textContent='—';$('zSub').textContent='Waiting for the tips to touch';$('zNext').disabled=true}
+$('zNext').onclick=startTest;
+$('zSkip').onclick=()=>{S.zero=0;startTest()};
+function zeroProbe(down){
+  if(!down||S.zero!=null)return;
+  $('zSub').textContent='Hold still… reading';
+  later(()=>{if(!S.probes){$('zSub').textContent='Lifted too soon. Touch and hold.';return}S.zero=LEADS;$('zVal').textContent=LEADS.toFixed(1)+' Ω';$('zSub').textContent='Leads measured. This is taken off every reading.';$('zNext').disabled=false;beep(1320)},450);
+}
+
+// --- test ---
+function startTest(){results=[];order=steps.map((_,i)=>i);pos=0;round=1;later2=[];show('test');$('mtr').style.display=S.useMeter?'':'none';$('okBtn').textContent=S.useMeter?'OK without the meter':'OK';drawStep()}
+function drawStep(){
+  clearTimers();phase='idle';hideFlag();
+  const i=cur(),st=steps[i];const r=route(st);
+  const code=pinAt(...st.a).c;const low=results[i]&&results[i].low;
+  let s='<style>@keyframes dr{to{stroke-dashoffset:0}}@keyframes fi{to{opacity:1}}@keyframes pu{0%{r:7;opacity:1}100%{r:16;opacity:0}}</style>';
+  s+='<rect x="-400" y="-400" width="1140" height="1320" fill="#12151a"/>';
+  for(let x=0;x<340;x+=20)s+=`<line x1="${x}" y1="0" x2="${x}" y2="520" stroke="#252b34" stroke-opacity=".65" stroke-width=".5"/>`;
+  for(let y=0;y<520;y+=20)s+=`<line x1="0" y1="${y}" x2="340" y2="${y}" stroke="#252b34" stroke-opacity=".65" stroke-width=".5"/>`;
+  s+=`<g opacity=".35"><rect x="${TX-9}" y="20" width="18" height="480" rx="9" fill="#262b33" stroke="#4a515c"/>`;
+  plugs.forEach((p,j)=>{const g=G[j];const ex=g.left?g.cx+BW/2:g.cx-BW/2;s+=`<line x1="${ex}" y1="${p.y}" x2="${TX+(g.left?-9:9)}" y2="${p.y}" stroke="#565e6a" stroke-width="5"/>`});
+  s+='</g>';
+  plugs.forEach((p,j)=>{const g=G[j];const lit=p.id==st.a[0]||(st.b&&p.id==st.b[0]);
+    s+=`<g opacity="${lit?1:.3}"><rect x="${g.cx-BW/2}" y="${p.y-BH/2}" width="${BW}" height="${BH}" rx="6" fill="#1b1f26" stroke="${lit?'#e2a355':'#7c8794'}" stroke-width="${lit?1.6:1}"/><text x="${g.cx}" y="${p.y-BH/2-6}" text-anchor="middle" font-size="11" fill="${lit?'#e9edf2':'#8b93a1'}" font-weight="${lit?600:400}">${p.id}</text></g>`});
+  s+=`<g opacity="${low?.55:1}">`+wire(r.d,code,3,true)+'</g>';
+  if(st.type=='off'){const [ex,ey]=r.end;
+    s+=`<circle cx="${ex}" cy="${ey}" r="4" fill="none" stroke="#e2a355" stroke-width="1.5"/><rect x="${ex-62}" y="${ey-28}" width="124" height="18" rx="9" fill="#3d2a0e" stroke="#e2a355"/><text x="${ex}" y="${ey-15}" text-anchor="middle" font-size="10" font-weight="700" fill="#f3c98f">Off canvas → ${st.to}</text>`}
+  const pt=parts[i];
+  if(pt&&st.type=='wire'){const b=pinAt(...st.b);const ly=(pinAt(...st.a).y+b.y)/2;const lx=TX+lanes[st.k];
+    s+=`<rect x="${lx-12}" y="${ly-9}" width="24" height="18" rx="4" fill="#12151a" stroke="#e2a355"/>`+(pt.kind=='res'?`<path d="M${lx-8},${ly} l2,-4 l3,8 l3,-8 l3,8 l3,-8 l2,4" fill="none" stroke="#f3c98f" stroke-width="1.4"/>`:pt.kind=='diode'?`<path d="M${lx-5},${ly-5} L${lx+4},${ly} L${lx-5},${ly+5}Z M${lx+5},${ly-5}v10" fill="#f3c98f" stroke="#f3c98f"/>`:`<path d="M${lx-8},${ly}h4 M${lx+4},${ly}h4" stroke="#f3c98f" stroke-width="1.4"/><rect x="${lx-4}" y="${ly-3}" width="8" height="6" fill="none" stroke="#f3c98f"/>`)}
+  plugs.forEach((p,j)=>G[j].pins.forEach((q,k)=>{const lit=(p.id==st.a[0]&&k==st.a[1])||(st.b&&p.id==st.b[0]&&k==st.b[1]);
+    if(!q.c){s+=`<circle cx="${q.x}" cy="${q.y}" r="5" fill="none" stroke="#454c56" stroke-dasharray="2 2" opacity=".4"/>`;return}
+    if(lit)s+=`<circle cx="${q.x}" cy="${q.y}" r="7" fill="none" stroke="#fff" stroke-width="1.5" style="animation:pu 1.2s ease-out infinite"/>`;
+    s+=`<circle cx="${q.x}" cy="${q.y}" r="${lit?6.5:5}" fill="${lit?'#e2a355':'#5b5f66'}" stroke="${lit?'#fff':'#0d0f12'}" stroke-width="${lit?2:1.2}" opacity="${lit?1:.35}"/>`;
+    if(lit)s+=`<text x="${q.x}" y="${q.y-BH/2-16}" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">${k+1}</text>`}));
+  svg.innerHTML=s;
+  const [x0,y0,x1,y1]=r.box;const pad=30;let w=x1-x0+pad*2,h=y1-y0+pad*2+90;const cx=(x0+x1)/2,cy=(y0+y1)/2-26;
+  const asp=svg.clientWidth/svg.clientHeight||0.6;if(w/h>asp)h=w/asp;else w=h*asp;
+  zoomTo([cx-w/2,cy-h/2,w,h]);
+  $('pillSub').textContent=colorName(code)+(pt?(pt.kind=='res'?` · resistor ${pt.exp} Ω ± 10%`:pt.kind=='diode'?' · diode':' · fuse, switch or relay'):'')+(low?' · confidence Low':'');
+  $('count').textContent=(round==2?'Retest ':'')+`${pos+1} of ${order.length}`;
+  $('backBtn').disabled=pos==0;$('backBtn').style.opacity=pos==0?.4:1;
+  setRing(0);
+  if(st.type=='off'){
+    $('pillText').textContent=`${st.a[0]} · pin ${st.a[1]+1}  →  off canvas`;
+    status("Doesn't connect to anything in this harness",'#f3c98f');
+    flag("This wire goes off canvas",`It leaves this harness for ${st.to}, so there's nothing here to test it against. It won't block the plug from passing.`,[['Accept, goes off canvas',acceptOff,'go'],['Problem',markProblem]]);
+    return}
+  $('pillText').textContent=`${st.a[0]} · pin ${st.a[1]+1}  →  ${st.b[0]} · pin ${st.b[1]+1}`;
+  if(pt&&pt.kind!='res'){status(pt.kind=='diode'?"Diode in this wire: can't test with continuity":'Fit the fuse or close the switch, then probe','#f3c98f');
+    flag(pt.kind=='diode'?'Diode in this wire':'Fuse, switch or relay in this wire',pt.kind=='diode'?'Counts as checked.':'Probe it once the path is closed, or skip it. Skipping counts as checked.',[['Skip, counts as checked',()=>{record({r:'part'});advance()},'go']]);
+    if(pt.kind=='diode')return}
+  status(S.useMeter?'Probe both pins':'','#9aa3af');
+  if(S.probes&&S.useMeter)status('Lift the probes first','#9aa3af');
+}
+const status=(t,c)=>{$('pillStatus').textContent=t;$('pillStatus').style.color=c||'#eef0f3'};
+function zoomTo(t){cancelAnimationFrame(vbAnim);const f=vb.slice(),t0=performance.now();
+  const step=now=>{const k=Math.min(1,(now-t0)/450),e=1-Math.pow(1-k,3);vb=f.map((v,i)=>v+(t[i]-v)*e);svg.setAttribute('viewBox',vb.join(' '));if(k<1)vbAnim=requestAnimationFrame(step)};vbAnim=requestAnimationFrame(step)}
+function setRing(frac,color){const pill=$('pill');const w=pill.offsetWidth+10,h=pill.offsetHeight+10,r=Math.min(h/2,19);
+  const per=2*(w+h-4*r)+2*Math.PI*r;
+  $('ring').setAttribute('viewBox',`0 0 ${w} ${h}`);
+  $('ring').innerHTML=frac>0?`<rect x="1.5" y="1.5" width="${w-3}" height="${h-3}" rx="${r}" fill="none" stroke="${color||'#e2a355'}" stroke-width="3" stroke-dasharray="${per*frac} ${per}" pathLength="${per}"/>`:''}
+
+function record(res){results[cur()]=Object.assign({date:TODAY},res)}
+function advance(){
+  if(pos+1<order.length){pos++;drawStep();return}
+  if(round==1&&later2.length){showRound();return}
+  finish()}
+function showRound(){clearTimers();show('round');
+  $('roundTitle').textContent=`${later2.length} wire${later2.length>1?'s':''} to test again`;
+  $('roundList').innerHTML=later2.map(i=>`<div class="state"><span class="dot" style="background:#e2a355"></span><div><b>${lab(steps[i])}</b><span>${results[i].ohms!=null?results[i].ohms.toFixed(1)+' Ω':'No continuity'} · confidence Low</span></div></div>`).join('')}
+$('roundGo').onclick=()=>{order=later2.slice();later2=[];pos=0;round=2;show('test');drawStep()};
+$('roundSkip').onclick=()=>{later2.forEach(i=>results[i].r='flag');later2=[];finish()};
+$('okBtn').onclick=()=>{record({r:'ok',ohms:null});advance()};
+$('probBtn').onclick=markProblem;
+function markProblem(){const p=results[cur()];record({r:'problem',ohms:p?p.ohms:null,low:p&&p.low});advance()}
+function acceptOff(){record({r:'off'});advance()}
+$('backBtn').onclick=()=>{if(pos>0){pos--;drawStep()}};
+
+function flag(title,sub,btns){$('flagTitle').textContent=title;$('flagSub').textContent=sub;
+  $('flagRow').innerHTML='';btns.forEach(([t,f,cls])=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=f;$('flagRow').appendChild(b)});
+  $('flagbar').style.display='block'}
+function hideFlag(){$('flagbar').style.display='none'}
+function failCard(title){
+  const btns=[['Test again now',()=>drawStep()]];
+  if(round==1)btns.push(['Test at the end',()=>{if(!later2.includes(cur()))later2.push(cur());advance()}]);
+  else btns.push(['Leave flagged',()=>advance()]);
+  btns.push(["There's a part in this wire…",openPart],['Problem',markProblem,'go']);
+  flag(title,'Confidence set to Low. Often poor probe contact; otherwise a loose pin, a bad crimp or a broken strand.',btns)}
+
+// part sheet
+function openPart(){$('partOhms').value=lastOhms!=null?lastOhms.toFixed(2):'';document.querySelector('input[name=part][value='+(lastOhms!=null?'res':'diode')+']').checked=true;$('partSheet').style.display='flex'}
+$('partCancel').onclick=()=>$('partSheet').style.display='none';
+$('partSave').onclick=()=>{const k=document.querySelector('input[name=part]:checked').value;const i=cur();
+  if(k=='res'){const v=parseFloat($('partOhms').value);if(!(v>0)){$('partOhms').focus();return}parts[i]={kind:'res',exp:v}}else parts[i]={kind:k};
+  $('partSheet').style.display='none';
+  const ohms=lastOhms;
+  if(k=='res'&&ohms!=null&&Math.abs(ohms-parts[i].exp)<=parts[i].exp*.1){record({r:'ok',ohms,part:parts[i]});later2=later2.filter(x=>x!=i);advance()}
+  else if(k!='res'){record({r:'part',part:parts[i]});later2=later2.filter(x=>x!=i);advance()}
+  else drawStep()};
+
+// the meter flow for one wire
+function testProbe(down){
+  if(!S.useMeter)return;
+  const i=cur(),st=steps[i];if(!st||st.type=='off'||(parts[i]&&parts[i].kind=='diode'))return;
+  if(down){
+    if(phase!='idle')return;
+    if($('partSheet').style.display=='flex')return;
+    hideFlag();
+    const k=S.wireKind;
+    if(k=='open'){phase='open';status('No continuity','#e0533f');
+      later(()=>{if(phase!='open')return;phase='flag';lastOhms=null;record({r:'flag',ohms:null,low:true});status('No continuity · confidence Low','#e0533f');failCard('No continuity');vib([80,60,80])},1200);return}
+    phase='holding';status('Hold…','#e2a355');beepLoop(true);
+    const t0=performance.now();
+    const tick=now=>{
+      if(phase!='holding')return;
+      let f=(now-t0)/(S.hold*1000);
+      if(k=='pulse'){f=((now-t0)%600)/(S.hold*1000)*0.5;if((now-t0)>2500)status('Not a steady contact · press the tips in firmly','#e2a355');setRing(Math.min(f,0.45));raf=requestAnimationFrame(tick);return}
+      setRing(Math.min(1,f));
+      if(f>=1){phase='reading';beepLoop(false);status('Hold still… reading','#eef0f3');setRing(1,'#eef0f3');
+        later(()=>{
+          if(!S.probes){phase='idle';status('Lifted too soon · probe again','#e2a355');setRing(0);return}
+          const ohms=Math.max(0,OHMS[k]+LEADS-(S.zero||0));lastOhms=ohms;const pt=parts[i];
+          const pass=pt&&pt.kind=='res'?Math.abs(ohms-pt.exp)<=pt.exp*.1:ohms<=S.limit;
+          if(!pass){phase='flag';record({r:'flag',ohms,low:true});setRing(1,'#e2a355');
+            const t=pt&&pt.kind=='res'?`${ohms.toFixed(2)} Ω: expected ${pt.exp} Ω ± 10%`:`${ohms.toFixed(1)} Ω: higher than ${S.limit} Ω`;
+            status(t,'#e2a355');failCard(t);beep(520);vib([80,60,80])}
+          else{phase='lift';record({r:'ok',ohms,part:pt});later2=later2.filter(x=>x!=i);setRing(1,'#3c9548');
+            status(pt?`${ohms.toFixed(2)} Ω ✓ (expected ${pt.exp})  ·  lift`:`${ohms.toFixed(1)} Ω ✓  ·  lift the probes`,'#7bd48a');
+            $('flash').style.opacity=1;later(()=>$('flash').style.opacity=0,250);chirp();vib(60)}
+        },450);return}
+      raf=requestAnimationFrame(tick)};
+    raf=requestAnimationFrame(tick);
+  }else{
+    beepLoop(false);
+    if(phase=='holding'){phase='idle';cancelAnimationFrame(raf);setRing(0);status('Probe both pins','#9aa3af')}
+    else if(phase=='open'){phase='idle';clearTimers();status('Probe both pins','#9aa3af')}
+    else if(phase=='lift'){phase='idle';advance()}
+    else if(phase=='flag'){phase='idle'}
+  }
+}
+
+// plug status: a plug passes when every step touching it is done (passed, part, or off canvas accepted)
+const done=x=>x&&(x.r=='ok'||x.r=='part'||x.r=='off');
+function plugState(id){const mine=steps.map((s,i)=>i).filter(i=>steps[i].a[0]==id||(steps[i].b&&steps[i].b[0]==id));
+  const left=mine.filter(i=>!done(results[i])).length;return{left,total:mine.length}}
+const lockSvg=open=>`<svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><rect x="2" y="8" width="12" height="9" rx="2" fill="${open?'none':'#3c9548'}" stroke="#3c9548" stroke-width="1.6"/><path d="M5 8V5a3 3 0 0 1 6 0${open?'V3':'v3'}" fill="none" stroke="#3c9548" stroke-width="1.6" ${open?'transform="translate(3 -1) rotate(20 8 5)"':''}/></svg>`;
+
+function finish(){clearTimers();beepLoop(false);phase='idle';hideFlag();$('partSheet').style.display='none';
+  later2.forEach(i=>{if(results[i])results[i].r='flag'});later2=[];
+  const cnt=r=>results.filter(x=>x&&x.r==r).length;
+  $('nOk').textContent=cnt('ok')+cnt('part')+cnt('off');$('nFlag').textContent=cnt('flag');$('nProb').textContent=cnt('problem');
+  const all=results.filter(Boolean).length;$('doneTitle').textContent=all<steps.length?'Stopped':'Done';
+  const newly=[];
+  plugs.forEach(p=>{const st=plugState(p.id);if(st.total&&!st.left&&!locked[p.id]){locked[p.id]=TODAY;newly.push(p.id)}});
+  const left=steps.filter((s,i)=>!done(results[i])).length;
+  $('hStat').innerHTML=left?`<b>Not continuity tested</b><span>${left} of ${steps.length} wires left. Results so far are kept; finish them in a later run.</span>`:`<b style="color:#7bd48a">Continuity tested · ${TODAY}</b><span>Every pin passed, has a marked part, or goes off canvas.</span>`;
+  $('plugList').innerHTML=plugs.map(p=>{const st=plugState(p.id);return `<div class="prow">${locked[p.id]?lockSvg(false):'<span style="width:16px"></span>'}<b>${p.id}</b><span>${locked[p.id]?(newly.includes(p.id)?'Locked now':'Locked'):st.left+' of '+st.total+' wires left'}</span></div>`}).join('');
+  $('resTable').innerHTML='<tr><td><b>Wire</b></td><td class="n">Ω</td><td><b>Result</b></td></tr>'+steps.map((s,i)=>{const x=results[i];
+    if(!x)return `<tr><td>${lab(s)}</td><td class="n">—</td><td>Not tested</td></tr>`;
+    const o=x.ohms==null?'—':x.ohms.toFixed(x.part?2:1);
+    const t={ok:x.part?`Passed · resistor ${x.part.exp} Ω`:'Passed',flag:'Flagged · Low',problem:'Problem',part:x.part&&x.part.kind=='diode'?'Diode · not testable':'Fuse/switch · skipped',off:'Off canvas · accepted'}[x.r];
+    return `<tr><td>${lab(s)}</td><td class="n">${o}</td><td class="${x.r=='flag'?'f':x.r=='problem'?'p':''}">${t}</td></tr>`}).join('');
+  $('zNote').textContent=S.useMeter?(S.zero?`Leads zeroed at ${S.zero.toFixed(1)} Ω. Plain-wire limit ${S.limit} Ω.`:`Leads not zeroed. Plain-wire limit ${S.limit} Ω.`):'Tested without a meter.';
+  show('done')}
+
+// canvas stand-in with plug locks
+let ulPlug=null;
+function drawCanvas(){
+  const left=steps.filter((s,i)=>!done(results[i])).length;
+  $('cvStat').innerHTML=results.length&&!left?`<b style="color:#7bd48a">Continuity tested · ${TODAY}</b> · <a href="#" id="viewSum" style="color:#e2a355">View test summary</a>`:`<b>Not continuity tested</b> · ${left} of ${steps.length} wires left`;
+  const vs=$('viewSum');if(vs)vs.onclick=e=>{e.preventDefault();show('done')};
+  $('cvPlugs').innerHTML=plugs.map(p=>{const st=plugState(p.id);const L=locked[p.id];
+    return `<div class="prow"><b>${p.id}</b><span>${L?'Passed '+L:st.left+' of '+st.total+' wires left'}</span>${L?`<button class="lockbtn" data-p="${p.id}" aria-label="Unlock ${p.id}">${lockSvg(false)}</button>`:''}</div>`}).join('');
+  document.querySelectorAll('.lockbtn').forEach(b=>b.onclick=()=>{ulPlug=b.dataset.p;$('ulTitle').textContent=`Unlock ${ulPlug}?`;
+    $('ulText').textContent=`${ulPlug} passed a full continuity test on ${locked[ulPlug]}. You can still make changes. Any wire you change loses its continuity mark at both ends, and ${ulPlug} locks again when it passes a new test.`;$('unlockSheet').style.display='flex'})}
+$('ulCancel').onclick=()=>$('unlockSheet').style.display='none';
+$('ulGo').onclick=()=>{delete locked[ulPlug];$('unlockSheet').style.display='none';drawCanvas()};
+
+// probe input (button and space bar)
+const pb=$('probe');
+function setProbes(d){if(S.probes==d)return;S.probes=d;pb.style.filter=d?'brightness(1.25)':'';
+  if($('s-zero').classList.contains('on'))zeroProbe(d);
+  if($('s-test').classList.contains('on'))testProbe(d)}
+pb.addEventListener('pointerdown',e=>{e.preventDefault();setProbes(true)});
+['pointerup','pointerleave','pointercancel'].forEach(t=>pb.addEventListener(t,()=>setProbes(false)));
+addEventListener('keydown',e=>{if(e.code=='Space'&&!e.repeat&&e.target.tagName!='INPUT'){e.preventDefault();setProbes(true)}});
+addEventListener('keyup',e=>{if(e.code=='Space'&&e.target.tagName!='INPUT'){e.preventDefault();setProbes(false)}});
+
+// sounds: the meter's own continuity tone while continuity holds, and the app's pass chirp
+let ac,loop;
+const actx=()=>ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+function beep(f){try{const a=actx(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.07;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.09)}catch(e){}}
+function chirp(){beep(1320);setTimeout(()=>beep(1760),110)}
+function beepLoop(on){try{if(on&&!loop){const a=actx(),o=a.createOscillator(),g=a.createGain();o.frequency.value=2700;g.gain.value=.025;o.connect(g);g.connect(a.destination);o.start();loop=o}else if(!on&&loop){loop.stop();loop=null}}catch(e){}}
+const vib=p=>{if(navigator.vibrate)navigator.vibrate(p)};
+
+// controls
+const seg=(id,attr,fn)=>document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{document.querySelectorAll(`#${id} button`).forEach(x=>x.classList.toggle('sel',x==b));fn(b.dataset[attr])});
+seg('wireSeg','w',v=>{S.wireKind=v});
+seg('meterSeg','m',v=>{S.meter=v;if($('s-connect').classList.contains('on'))drawConnect()});
+seg('swSeg','s',v=>{S.sw=+v;if($('s-switch').classList.contains('on'))drawSwitch()});
+seg('holdSeg','h',v=>{S.hold=+v});
+seg('limSeg','l',v=>{S.limit=+v});
+}
+</script>
+</body>
+</html>
