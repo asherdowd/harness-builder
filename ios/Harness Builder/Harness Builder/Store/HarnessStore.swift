@@ -287,6 +287,18 @@ final class HarnessStore {
         }
     }
 
+    /// Reorders the harness list (Edit in the harness list). The open harness stays open.
+    func moveHarnesses(fromOffsets source: IndexSet, toOffset destination: Int) {
+        commit { s in
+            let moving = source.sorted().filter { s.harnesses.indices.contains($0) }.map { s.harnesses[$0] }
+            guard !moving.isEmpty else { return }
+            let before = source.filter { $0 < destination }.count
+            for i in source.sorted(by: >) where s.harnesses.indices.contains(i) { s.harnesses.remove(at: i) }
+            let at = min(max(destination - before, 0), s.harnesses.count)
+            s.harnesses.insert(contentsOf: moving, at: at)
+        }
+    }
+
     func deleteHarness(id: String) {
         commit { s in
             let wasActive = s.activeID == id

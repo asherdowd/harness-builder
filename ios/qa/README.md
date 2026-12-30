@@ -50,6 +50,7 @@ Swift Testing, in `ios/Harness Builder/Harness BuilderTests/`. The app is the te
 | `AIContextTests` | The assistant's tool schema and prompt match the app's lists and share only what was agreed |
 | `AIChatSessionTests` | The conversation: history, proposals, the one retry, failures, and retry with Sonnet |
 | `TestRunTests` | Test run: which checks a plug or harness gets and their order, wires joining three pins, off-canvas steps, wires that continue elsewhere, OK / Problem / Back / Exit, the retest round, and the route drawn for one check |
+| `HarnessListTests` | The harness list: search, the plug count and continuity line under each name, reordering and saving the order |
 | `MeterSessionTests` | One wire with a fake meter: hold, letting go, swap to resistance and skipping the first reading, pass, flag, not steady, lift first, resistors (small and in resistance mode), no continuity, zeroing the leads |
 | `ContinuityTests` | Saving a run onto the pins, confidence on a flag and back, results adding up over runs, plug locks, clearing marks when a wire changes, unlocking, parts, old files, ohms formatting |
 | `WirePathsTests` | Wire paths: which wires are drawn, lanes, stubs for other harnesses, SVG/PDF/PNG with and without paths, the same-wire rule behind the link icon |

@@ -2,8 +2,9 @@
 //  HarnessMenuSheet.swift
 //  Harness Builder
 //
-//  The "⋯" menu for the open harness: rename, delete (with a warning that
-//  says what would be lost).
+//  The "⋯" menu for the open harness (bottom bar): rename, check, export,
+//  delete (with a warning that says what would be lost). Test harness is on
+//  the bottom bar itself.
 //
 
 import SwiftUI
@@ -16,8 +17,6 @@ struct HarnessMenuSheet: View {
     let onExport: () -> Void
     /// Open the map checks.
     let onChecks: () -> Void
-    /// Start a test run of the whole harness.
-    var onTest: (() -> Void)? = nil
 
     @State private var name = ""
     @State private var loaded = false
@@ -79,21 +78,9 @@ struct HarnessMenuSheet: View {
             .tint(Palette.amberInk)
             .padding(.top, 6)
 
-            if let onTest {
-                Button {
-                    onTest()
-                } label: {
-                    Label("Test this harness", systemImage: "bolt.horizontal.circle")
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 13)
-                }
-                .buttonStyle(.bordered)
-                .tint(Palette.amberInk)
-                .padding(.top, 6)
-                if let h = harness, Continuity.status(of: h).total > 0 {
-                    ContinuityStatusBox(harness: h)
-                }
+            if let h = harness, Continuity.status(of: h).total > 0 {
+                ContinuityStatusBox(harness: h)
+                    .padding(.top, 6)
             }
 
             Button {

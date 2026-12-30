@@ -17,20 +17,20 @@ with plugs branching off, pan and pinch zoom) is the product.
 | `Store/` | `HarnessStore`: `@Observable` state, saving, plug and harness actions; the assistant undo snapshot (`AIUndo`); the unsaved-plug draft (`PlugDraftStore`) |
 | `Drawing/` | Palette, geometry, plug silhouettes and pin dots, wire color swatches, role symbols |
 | `Canvas/` | Trunk layout and the pan/zoom canvas (grid, selection, move buttons), and wire paths (`WirePaths`: routes and drawing of linked wires, and one test check's route); in a test run the canvas zooms to the wire and pulses its pins |
-| `Sheets/` | Plug sheet, pinout, Add a harness, harness menu, link picker, export sheet, Check this harness, Settings, assistant review screen, the test run's safety warning and power check (`TestSafetySheet.swift`) |
+| `Sheets/` | Plug sheet, pinout, harness list (`HarnessListSheet.swift`: search, rename, reorder, New harness), Add a harness, harness menu, link picker, export sheet, Check this harness, Settings, assistant review screen, the test run's safety warning and power check (`TestSafetySheet.swift`) |
 | `Wizard/` | Add/edit plug wizard (shape picker, pin editor, draft model, wire picker for "Connects to", Describe it sheet) |
 | `Export/` | PDF, PNG, SVG and CSV export |
 | `AI/` | Build with AI: the change format (`AIProposal`), the checker and previewer (`ProposalEngine`), the Anthropic client and tool (`AnthropicClient`, `AIContext`), the chat session, plug from text (`PlugDescriber`, `PlugDescribeSession`), model list, Settings key section and Keychain key storage |
 | `Meter/` | The Pokit Pro over Bluetooth (`PokitMeter.swift`, documented writes only), one wire's test logic and the timing log (`MeterSession.swift`), a fake meter for tests and the Simulator (`FakeMeter.swift`), the connect, switch and zero screens and meter settings (`MeterConnectSheet.swift`) |
-| `Views/` | The assistant panel (edge tab on the main screen), the full-screen test run and its summary (`TestRunView.swift`), and sheet sizing helpers |
+| `Views/` | The assistant panel (edge tab on the main screen), the bottom action bar's style (`ActionBar.swift`), the full-screen test run and its summary (`TestRunView.swift`), and sheet sizing helpers |
 | `Resources/Templates.json` | Bundled example harnesses (cleaned, see below) |
-| `MainView.swift` | Header, tabs, first-open card, and the single bottom sheet that swaps content |
+| `MainView.swift` | Top bar (harness name ▾ and Settings), canvas corner buttons (wires and wire types, Fit all), bottom action bar (+ Plug · Test harness · ⋯), first-open card, and the single bottom sheet that swaps content |
 
 `ContentView` is a thin wrapper around `MainView` left over from the Xcode template.
 
 ## Things to know
 
-- **One bottom sheet.** `MainView` owns a single sheet whose content swaps (plug, wizard, Add a harness, harness menu, export, link picker). This avoids stacked-sheet problems.
+- **One bottom sheet.** `MainView` owns a single sheet whose content swaps (plug, wizard, harness list, Add a harness, harness menu, export, link picker). This avoids stacked-sheet problems.
 - **Memberwise init order matters.** Swift's memberwise initializers need arguments in property declaration order. This caused a compile error once in `HarnessCanvasView`.
 - **Project setting:** `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`. Capture colors in locals before a `Canvas` closure.
 - **Example data must stay clean.** No research notes, internal reference codes or personal names in `Templates.json`. Run `tools/clean_examples.py` on new example data.

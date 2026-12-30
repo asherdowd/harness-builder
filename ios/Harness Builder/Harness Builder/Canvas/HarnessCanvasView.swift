@@ -184,6 +184,8 @@ struct HarnessCanvasView: View {
     var onMove: (String, Int) -> Void = { _, _ in }
     /// Changes whenever the parent wants the view fitted to the whole harness.
     var fitTick: Int = 0
+    /// Width kept clear on the right (the canvas buttons), so Fit all doesn't put plugs under them.
+    var rightInset: CGFloat = 0
     /// Linked wires drawn in their colors: off, the selected wire, or all.
     var wireMode: WirePathMode = .off
     /// The selected wire's key (see WirePaths.key), if a wire is selected.
@@ -378,11 +380,12 @@ struct HarnessCanvasView: View {
     // MARK: fit
 
     private func fit(_ layout: HarnessLayout, in size: CGSize, animated: Bool) {
-        guard size.width > 0 else { return }
+        let width = size.width - rightInset
+        guard width > 0 else { return }
         let bw = layout.maxX - layout.minX + 56 + 96
-        let k = min(max(min(1, size.width / bw), 0.15), 1)
+        let k = min(max(min(1, width / bw), 0.15), 1)
         let cx = (layout.minX + layout.maxX) / 2 + layout.shiftX
-        let newOffset = CGSize(width: size.width / 2 - cx * k, height: 14)
+        let newOffset = CGSize(width: width / 2 - cx * k, height: 14)
         if animated {
             withAnimation(.easeOut(duration: 0.38)) {
                 scale = k

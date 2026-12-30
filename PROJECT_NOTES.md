@@ -277,6 +277,20 @@ of 2026-12-05 (Xcode's count; 361 with the test run on `ios-test-run`,
   and if no reading arrives for 1.5 s. Timing log in Settings in TestFlight
   and debug builds. Not built yet: the assistant recognizing parts you
   mention (planned for #36).
+- TestFlight 1.1 (2), uploaded 2026-12-30 from `testflight-1.1`: 1.1 (1)
+  plus the meter continuity test. (A 1.0 (2) upload made by mistake the same
+  night should be expired in App Store Connect.)
+- Main screen layout (#37; branch `ios-main-layout`, from `testflight-1.1`;
+  mockup `design/poc/layout-and-connect.html` approved 2026-12-30). The
+  harness tabs, ＋ New and the icon row are gone. Top: the harness name ▾
+  with plug count and continuity under it (opens `HarnessListSheet`: search,
+  Edit to rename and reorder, ＋ New harness) and Settings. Canvas corner:
+  wires and wire types (one menu), Fit all (Fit all keeps plugs clear of the
+  buttons). Bottom bar: + Plug · Test harness · ⋯ (the harness menu, which no
+  longer has Test this harness). The plug sheet's pinned bar is Edit · Test
+  plug · ⋯ (Remove plug…) in the same style, where the main bar sits. The bar
+  steps aside while the assistant is open. Not built yet: Connect… (comes
+  with #38), duplicating a plug. Manual checks K67 to K74 still to do.
 - Fixed on this branch: PNG export is capped at 8192 pixels tall (was
   10000). `pngData()` returns nil above about 8192, so big harnesses with the
   wire table failed to export as PNG. This bug is also in 1.0 (build 1).

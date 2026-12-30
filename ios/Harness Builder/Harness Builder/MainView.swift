@@ -2,8 +2,10 @@
 //  MainView.swift
 //  Harness Builder
 //
-//  The app's main screen: harness tabs and the canvas.
-//  Tapping a plug opens the plug sheet; "+" adds a plug; "＋ New" adds a harness; "⋯" is the harness menu.
+//  The app's main screen: the harness name (tap it for the harness list), the
+//  canvas with its view buttons in the corner, and the bottom action bar
+//  (+ Plug · Test harness · ⋯). Tapping a plug opens the plug sheet, whose own
+//  bar has Edit · Test plug · ⋯.
 //
 
 import SwiftUI
@@ -14,6 +16,7 @@ private enum ActiveSheet: Identifiable {
     case plug(String)
     case wizard(WizardRequest)
     case addHarness
+    case harnessList
     case harnessMenu
     case export
     case settings
@@ -24,9 +27,10 @@ private enum ActiveSheet: Identifiable {
     var id: String { "sheet" }
 }
 
-/// Sheets opened from the header, the tab row, or a component plug.
+/// Sheets opened from the top bar, the bottom bar, or a component plug.
 private enum Panel {
     case addHarness
+    case harnessList
     case harnessMenu
     case export
     case settings
@@ -78,8 +82,13 @@ struct MainView: View {
         }
     }
 
-    /// Closes the open sheet, then starts the test run full screen.
+    /// Closes the open sheet, then starts the test run full screen
+    /// (straight away from the bottom bar, when no sheet is open).
     private func startTest(_ req: TestRunRequest) {
+        guard activeSheet.wrappedValue != nil else {
+            testRun = req
+            return
+        }
         pendingTest = req
         panel = nil
         wizard = nil
@@ -109,6 +118,7 @@ struct MainView: View {
                 if let p = panel {
                     switch p {
                     case .addHarness: return .addHarness
+                    case .harnessList: return .harnessList
                     case .harnessMenu: return .harnessMenu
                     case .export: return .export
                     case .settings: return .settings
@@ -132,23 +142,20 @@ struct MainView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 0) {
-                tabRow
-                Divider().overlay(Palette.divider)
-                header
-            }
-            .background(Palette.surface)
+            topBar
+                .background(Palette.surface)
             Divider().overlay(Palette.divider)
             ZStack(alignment: .bottom) {
                 HarnessCanvasView(harness: store.active, selectedID: selectedID,
                                   onSelect: { select($0) }, showRoles: showRoles,
                                   linkedIDs: linkedIDs, focusID: focusID, focusTick: focusTick,
                                   onMove: { id, delta in store.movePlug(id: id, by: delta) },
-                                  fitTick: fitTick,
+                                  fitTick: fitTick, rightInset: 56,
                                   wireMode: wireMode, wireFocus: wireFocus, harnesses: store.harnesses)
                 if store.isBlank {
                     firstOpenCard
                 }
+                canvasControls
                 if let note = undoNote {
                     VStack {
                         undoBanner(note)
@@ -162,6 +169,10 @@ struct MainView: View {
                                        panel = .aiReview(id)
                                    })
                 }
+            }
+            // The open chat takes the bottom of the screen, so the bar steps aside.
+            if !chatOpen {
+                bottomBar
             }
         }
         .background(Palette.bg.ignoresSafeArea())
@@ -251,6 +262,10 @@ struct MainView: View {
                     .presentationDetents([.large])
                     .presentationBackground(Palette.sheetBg)
                     .pageSizedSheet()
+            case .harnessList:
+                HarnessListSheet(store: store, onClose: { panel = nil }, onNew: { panel = .addHarness })
+                    .presentationDetents([.medium, .large])
+                    .presentationBackground(Palette.sheetBg)
             case .addHarness:
                 AddHarnessSheet(store: store, onClose: {
                     selectedID = nil
@@ -262,8 +277,7 @@ struct MainView: View {
                 HarnessMenuSheet(store: store, harnessID: store.active.id, onClose: {
                     selectedID = nil
                     panel = nil
-                }, onExport: { panel = .export }, onChecks: { panel = .checks },
-                   onTest: { startTest(TestRunRequest(harnessID: store.active.id, scope: .harness)) })
+                }, onExport: { panel = .export }, onChecks: { panel = .checks })
                     .presentationDetents([.medium])
                     .presentationBackground(Palette.sheetBg)
             case .export:
@@ -347,117 +361,113 @@ struct MainView: View {
         .padding(.top, 8)
     }
 
-    private var header: some View {
+    /// The harness name (opens the harness list), its plug count and continuity, and Settings.
+    private var topBar: some View {
         HStack(spacing: 8) {
-            Text(store.active.title)
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Palette.text)
-                .lineLimit(1)
-            Spacer()
             Button {
-                showRoles.toggle()
+                selectedID = nil
+                panel = .harnessList
             } label: {
-                Image(systemName: "plusminus.circle")
-                    .foregroundStyle(showRoles ? Palette.amberText : Palette.chipText)
-                    .frame(width: 36, height: 32)
-                    .background(Capsule().fill(showRoles ? Palette.amber : Palette.chipFill))
-            }
-            .accessibilityLabel("Show wire types")
-            Menu {
-                Picker("Wire paths", selection: $wireModeRaw) {
-                    ForEach(WirePathMode.allCases, id: \.rawValue) { m in
-                        Text(m.label).tag(m.rawValue)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        Text((store.active.kind == .component ? "◇ " : "") + store.active.title)
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(Palette.text)
+                            .lineLimit(1)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(Palette.amberInk)
                     }
+                    Text(HarnessListSheet.detail(store.active))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Palette.nameText)
+                        .lineLimit(1)
                 }
-            } label: {
-                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-                    .foregroundStyle(wireMode == .off ? Palette.chipText : Palette.amberText)
-                    .frame(width: 36, height: 32)
-                    .background(Capsule().fill(wireMode == .off ? Palette.chipFill : Palette.amber))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .accessibilityLabel("Wire paths")
-            Button {
-                fitTick += 1
-            } label: {
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .foregroundStyle(Palette.chipText)
-                    .frame(width: 36, height: 32)
-                    .background(Capsule().fill(Palette.chipFill))
-            }
-            .accessibilityLabel("Fit all")
-            Button {
-                selectedID = nil
-                wizard = WizardRequest(harnessID: store.active.id, editing: nil, startPin: nil)
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Palette.amberText)
-                    .frame(width: 36, height: 32)
-                    .background(Capsule().fill(Palette.amber))
-            }
-            Button {
-                selectedID = nil
-                panel = .harnessMenu
-            } label: {
-                Image(systemName: "ellipsis")
-                    .foregroundStyle(Palette.chipText)
-                    .frame(width: 36, height: 32)
-                    .background(Capsule().fill(Palette.chipFill))
-            }
-            .accessibilityLabel("Harness menu")
-        }
-        .padding(.horizontal, 14)
-        .padding(.top, 8)
-        .padding(.bottom, 6)
-    }
-
-    private var tabRow: some View {
-        // "＋ New" stays pinned at the right edge; only the harness tabs scroll.
-        HStack(spacing: 8) {
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(store.active.title), harness list")
             Button {
                 selectedID = nil
                 panel = .settings
             } label: {
                 Image(systemName: "gearshape")
+                    .font(.system(size: 17))
                     .foregroundStyle(Palette.chipText)
-                    .frame(width: 36, height: 32)
-                    .background(Capsule().fill(Palette.chipFill))
+                    .frame(width: 40, height: 40)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Palette.chipFill))
             }
             .accessibilityLabel("Settings")
-            .padding(.leading, 14)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(store.harnesses) { h in
-                        let on = h.id == store.state.activeID
-                        Button {
-                            selectedID = nil
-                            store.setActive(h.id)
-                        } label: {
-                            Text((h.kind == .component ? "◇ " : "") + h.tabLabel)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(on ? Palette.amberText : Palette.chipText)
-                                .padding(.horizontal, 11)
-                                .padding(.vertical, 6)
-                                .background(Capsule().fill(on ? Palette.amber : Palette.chipFill))
-                        }
-                    }
-                }
-            }
-            Button {
-                selectedID = nil
-                panel = .addHarness
-            } label: {
-                Text("＋ New")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Palette.amberInk)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 6)
-                    .overlay(Capsule().stroke(Palette.amberInk.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-            }
-            .padding(.trailing, 14)
         }
+        .padding(.horizontal, 14)
         .padding(.top, 8)
         .padding(.bottom, 8)
+    }
+
+    /// The canvas corner: what you see only (wires and wire types, fit all).
+    private var canvasControls: some View {
+        let viewOn = wireMode != .off || showRoles
+        return VStack(spacing: 6) {
+            Menu {
+                Picker("Wires", selection: $wireModeRaw) {
+                    ForEach(WirePathMode.allCases, id: \.rawValue) { m in
+                        Text(m.label).tag(m.rawValue)
+                    }
+                }
+                Section("Show") {
+                    Toggle("Wire types (hot, signal, ground)", isOn: $showRoles)
+                }
+            } label: {
+                canvasButton("point.topleft.down.to.point.bottomright.curvepath", on: viewOn)
+            }
+            .accessibilityLabel("Wires and wire types")
+            Button {
+                fitTick += 1
+            } label: {
+                canvasButton("arrow.up.left.and.arrow.down.right", on: false)
+            }
+            .accessibilityLabel("Fit all")
+        }
+        .padding(.trailing, 10)
+        .padding(.top, undoNote == nil ? 10 : 66)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+    }
+
+    private func canvasButton(_ symbol: String, on: Bool) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 16))
+            .foregroundStyle(on ? Palette.amberInk : Palette.chipText)
+            .frame(width: 40, height: 40)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Palette.sheetBg.opacity(0.95)))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(on ? Palette.amberInk : Palette.cardStroke, lineWidth: 1))
+    }
+
+    /// With nothing selected: + Plug · Test harness · ⋯ (the harness menu).
+    private var bottomBar: some View {
+        HStack(spacing: 8) {
+            Button {
+                selectedID = nil
+                wizard = WizardRequest(harnessID: store.active.id, editing: nil, startPin: nil)
+            } label: {
+                Label("Plug", systemImage: "plus")
+            }
+            .buttonStyle(ActionBarButtonStyle(primary: true))
+            .accessibilityLabel("Add a plug")
+            Button("Test harness") {
+                startTest(TestRunRequest(harnessID: store.active.id, scope: .harness))
+            }
+            .buttonStyle(ActionBarButtonStyle())
+            .disabled(store.active.connectors.isEmpty)
+            Button {
+                selectedID = nil
+                panel = .harnessMenu
+            } label: {
+                ActionBarMoreLabel()
+            }
+            .accessibilityLabel("Harness menu")
+        }
+        .actionBarBackground()
     }
 
     private var firstOpenCard: some View {

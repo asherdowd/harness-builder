@@ -1,6 +1,6 @@
 {
   "title": "Harness Builder Test Run",
-  "updated": "Updated 2026-12-30 for TestFlight 1.1 (2): the meter continuity test (K52 to K66). Earlier, for TestFlight 1.1: plug from text (K27 to K33), link icon and jump (K34 to K36), wire paths (K37 to K42), retry with Sonnet (K43, K44) and the test run (K45 to K51). Earlier checks unchanged from the Version 1.0, Build 1 run.",
+  "updated": "Updated 2026-12-30: main screen layout (#37: harness list, canvas corner buttons, bottom bar; K67 to K74, and older checks reworded for it). Earlier, for TestFlight 1.1 (2): the meter continuity test (K52 to K66). For TestFlight 1.1: plug from text (K27 to K33), link icon and jump (K34 to K36), wire paths (K37 to K42), retry with Sonnet (K43, K44) and the test run (K45 to K51). Earlier checks unchanged from the Version 1.0, Build 1 run.",
   "sections": [
     {
       "k": "A",
@@ -74,7 +74,7 @@
       "id": "A2",
       "title": "Try the example",
       "steps": "Tap Try the example.",
-      "expected": "Three harness tabs load (Engine, Firewall, ECU) with plugs on each trunk. Plug names are plain, with no research notes or reference codes."
+      "expected": "Three harnesses load (Engine, Firewall, ECU) with plugs on each trunk; tap the harness name at the top to see all three in the list. Plug names are plain, with no research notes or reference codes."
     },
     {
       "id": "A3",
@@ -86,7 +86,7 @@
       "id": "A4",
       "title": "Saved across relaunch",
       "steps": "Rename a plug, add a note, move a plug, then force-quit the app and reopen it.",
-      "expected": "Everything is exactly as you left it, on the same tab."
+      "expected": "Everything is exactly as you left it, on the same harness."
     },
     {
       "id": "A5",
@@ -170,9 +170,9 @@
     },
     {
       "id": "C4",
-      "title": "Edit and Remove stay visible",
+      "title": "The plug's bar stays visible",
       "steps": "Open a plug with a long wire list (for example the biggest ECU plug) and scroll the wire list.",
-      "expected": "Edit and Remove stay pinned at the bottom of the sheet the whole time. You never have to scroll to find them."
+      "expected": "Edit · Test plug · ⋯ stay pinned at the bottom of the sheet the whole time. You never have to scroll to find them."
     },
     {
       "id": "C5",
@@ -201,7 +201,7 @@
     {
       "id": "C9",
       "title": "Remove a plug",
-      "steps": "Tap Remove, then Cancel. Tap Remove again and confirm.",
+      "steps": "Tap ⋯ in the plug's bar, then Remove plug…, then Cancel. Do it again and confirm.",
       "expected": "Cancel keeps the plug. Confirming removes it from the canvas and the sheet closes or swaps. The rest of the harness is untouched."
     },
     {
@@ -219,7 +219,7 @@
     {
       "id": "D1",
       "title": "Open the wizard",
-      "steps": "Tap + in the harness row under the tabs.",
+      "steps": "With nothing selected, tap + Plug in the bottom bar.",
       "expected": "The shape picker opens showing each shape as a silhouette."
     },
     {
@@ -297,15 +297,15 @@
     },
     {
       "id": "E1",
-      "title": "New tab",
-      "steps": "Tap the dashed New tab.",
+      "title": "New harness",
+      "steps": "Tap the harness name at the top, then ＋ New harness at the bottom of the list.",
       "expected": "The Add a harness sheet opens."
     },
     {
       "id": "E2",
       "title": "Create a blank harness",
       "steps": "Tap Create a harness.",
-      "expected": "A new tab and an empty canvas appear. Adding a plug works."
+      "expected": "The new harness opens with an empty canvas, and its name shows at the top and in the harness list. Adding a plug works."
     },
     {
       "id": "E3",
@@ -322,14 +322,14 @@
     {
       "id": "E5",
       "title": "Rename a harness",
-      "steps": "Tap the three-dot menu, rename, save.",
-      "expected": "The tab title updates and survives a relaunch."
+      "steps": "Tap ⋯ in the bottom bar, rename, save.",
+      "expected": "The name at the top and in the harness list updates and survives a relaunch."
     },
     {
       "id": "E6",
       "title": "Delete a harness warning",
-      "steps": "Tap the three-dot menu and choose delete on a harness with plugs, wires and links. Cancel. Then delete and confirm.",
-      "expected": "The alert lists how many plugs, wires and links would be lost. Cancel keeps everything. Confirming removes the tab."
+      "steps": "Tap ⋯ in the bottom bar and choose delete on a harness with plugs, wires and links. Cancel. Then delete and confirm.",
+      "expected": "The alert lists how many plugs, wires and links would be lost. Cancel keeps everything. Confirming removes it from the harness list."
     },
     {
       "id": "E7",
@@ -346,15 +346,15 @@
     },
     {
       "id": "E9",
-      "title": "Switching tabs",
-      "steps": "Switch between several harness tabs quickly.",
+      "title": "Switching harnesses",
+      "steps": "Open the harness list and switch between several harnesses quickly.",
       "expected": "Each shows its own plugs. No stale selection or stuck sheet.",
       "tag": "unv"
     },
     {
       "id": "E10",
       "title": "Check this harness",
-      "steps": "Open the harness menu and tap Check this harness on a harness with a missing color, an unlabeled wire and an empty plug.",
+      "steps": "Tap ⋯ in the bottom bar and tap Check this harness on a harness with a missing color, an unlabeled wire and an empty plug.",
       "expected": "The sheet lists likely mistakes first, then things worth a look. Tapping an item closes the sheet and selects that plug."
     },
     {
@@ -511,8 +511,8 @@
     {
       "id": "H4",
       "title": "Roles toggle defaults off",
-      "steps": "Force-quit and reopen the app. Look at the Roles toggle in the header.",
-      "expected": "It is off. The canvas pins show no role symbols."
+      "steps": "Force-quit and reopen the app. Tap the wires button in the canvas corner and look at Wire types.",
+      "expected": "Wire types is off. The canvas pins show no role symbols."
     },
     {
       "id": "H5",
@@ -616,7 +616,7 @@
       "id": "J1",
       "title": "iPad layout",
       "steps": "Run on an iPad simulator in portrait. Open the app and the example.",
-      "expected": "The header, tabs and first-open card look sensible on the wide screen. Nothing is stretched or lopsided."
+      "expected": "The top bar, canvas buttons, bottom bar and first-open card look sensible on the wide screen. Nothing is stretched or lopsided."
     },
     {
       "id": "J2",
@@ -719,7 +719,7 @@
     {
       "id": "K13",
       "title": "Settings opens",
-      "steps": "Tap the gear at the left of the tab row.",
+      "steps": "Tap the gear at the right of the harness name.",
       "expected": "The Settings sheet shows Appearance, Build with AI (coming soon) and About with the version. Done closes it."
     },
     {
@@ -785,7 +785,7 @@
     {
       "id": "K24",
       "title": "Not now and changing harness",
-      "steps": "Open a proposal's review and tap Not now. Ask for another, then switch to a different harness tab.",
+      "steps": "Open a proposal's review and tap Not now. Ask for another, then switch to a different harness from the harness list.",
       "expected": "Not now drops the proposal. Switching harness drops any waiting proposal and the tab dot goes away."
     },
     {
@@ -907,7 +907,7 @@
       "id": "K35",
       "title": "Jump lands on the linked wire",
       "steps": "Tap a linked wire, then under SAME WIRE CONTINUES AT tap the other plug.",
-      "expected": "That plug opens (switching harness tab if needed), the canvas zooms to it, and in its wire list the linked wire scrolls to the middle, flashes for about a second, and stays selected with its own Same wire continues at section showing."
+      "expected": "That plug opens (switching harness if needed), the canvas zooms to it, and in its wire list the linked wire scrolls to the middle, flashes for about a second, and stays selected with its own Same wire continues at section showing."
     },
     {
       "id": "K36",
@@ -918,7 +918,7 @@
     {
       "id": "K37",
       "title": "Wire paths menu",
-      "steps": "Tap the wire paths button in the top bar (curved path icon, next to Fit all). Pick each of Off, Selected wire and All linked wires.",
+      "steps": "Tap the wires button in the canvas corner (curved path icon, above Fit all). Pick each of Off, Selected wire and All linked wires.",
       "expected": "The button turns amber when not Off. The choice is remembered after closing and reopening the app."
     },
     {
@@ -967,7 +967,7 @@
     {
       "id": "K45",
       "title": "Start a test run from a plug",
-      "steps": "Open a plug that has wires linked to other plugs on the same harness. Tap Test this plug.",
+      "steps": "Open a plug that has wires linked to other plugs on the same harness. Tap Test plug in its bar.",
       "expected": "The sheet closes and the test run fills the screen with \"Before you test\". Continue stays disabled until I understand is on. Cancel goes back to the canvas."
     },
     {
@@ -997,7 +997,7 @@
     {
       "id": "K50",
       "title": "Test a whole harness",
-      "steps": "Open the harness menu (⋯) and tap Test this harness.",
+      "steps": "With nothing selected, tap Test harness in the bottom bar.",
       "expected": "Every linked wire on the harness is checked once, in plug order. A wire joining three pins is checked twice (first pin to each of the others). A pin whose wire has no other end on this harness gets its own \"goes off canvas\" step. A harness with no wired pins shows Nothing to check."
     },
     {
@@ -1076,7 +1076,7 @@
       "id": "K63",
       "title": "Saved and locked",
       "steps": "Pass every wire on a plug. Close the run and open the plug.",
-      "expected": "The plug shows a green lock on the canvas and Continuity tested with the date in its sheet. Each wire shows Continuity ✓ with ohms and date. The harness menu shows the harness status."
+      "expected": "The plug shows a green lock on the canvas and Continuity tested with the date in its sheet. Each wire shows Continuity ✓ with ohms and date. The harness name at the top, the harness list and the ⋯ menu show the harness status."
     },
     {
       "id": "K64",
@@ -1095,6 +1095,54 @@
       "title": "Meter idle afterwards",
       "steps": "Finish or exit a run, then listen to the meter.",
       "expected": "No beeping: the meter is set to idle and disconnects. It reconnects at the next run."
+    },
+    {
+      "id": "K67",
+      "title": "Top bar",
+      "steps": "Open the example.",
+      "expected": "The harness name shows at the top with a ▾, and under it the plug count and continuity (Not tested, Continuity: x of y pins, or Continuity tested with the date). No harness tabs row and no ＋ New button."
+    },
+    {
+      "id": "K68",
+      "title": "Harness list",
+      "steps": "Tap the harness name.",
+      "expected": "A list of every harness opens with plug counts and continuity, a checkmark on the open one, and ＋ New harness at the bottom. Tapping another harness opens it and closes the list."
+    },
+    {
+      "id": "K69",
+      "title": "Search harnesses",
+      "steps": "With at least three harnesses, type part of a name in Search harnesses, in any case. Then type something that matches nothing.",
+      "expected": "Only matching harnesses show, in list order. No match shows a plain message. Clearing the search shows them all."
+    },
+    {
+      "id": "K70",
+      "title": "Rename and reorder",
+      "steps": "In the harness list tap Edit. Drag a harness to a new place, tap one to rename it, then tap Done. Force-quit and reopen.",
+      "expected": "Drag handles show while editing and search is hidden. The new order and name stay after reopening, and the open harness doesn't change."
+    },
+    {
+      "id": "K71",
+      "title": "Canvas corner buttons",
+      "steps": "Tap the wires button in the canvas corner, turn on Wire types, then pick All linked wires. Then tap Fit all.",
+      "expected": "The wires button turns amber while anything is on. Fit all keeps every plug clear of the two corner buttons."
+    },
+    {
+      "id": "K72",
+      "title": "Bottom bar",
+      "steps": "With nothing selected, look at the bottom bar. Try each button.",
+      "expected": "+ Plug opens the shape picker, Test harness starts the test run (greyed out on a harness with no plugs), ⋯ opens the harness menu without Test this harness in it."
+    },
+    {
+      "id": "K73",
+      "title": "Plug bar",
+      "steps": "Tap a plug.",
+      "expected": "The plug sheet's bar reads Edit · Test plug · ⋯ in the same style as the main bar. A locked plug shows a lock on Edit and asks before unlocking."
+    },
+    {
+      "id": "K74",
+      "title": "Bar and assistant",
+      "steps": "With a key saved, open the assistant, type, then collapse it.",
+      "expected": "While the assistant is open the bottom bar steps aside so the chat has the space. It comes back when the assistant is collapsed."
     }
   ]
 }

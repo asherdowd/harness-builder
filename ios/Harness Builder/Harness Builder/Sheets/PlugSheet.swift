@@ -3,7 +3,8 @@
 //  Harness Builder
 //
 //  The bottom sheet for one plug: numbered pinout, wire list, component link
-//  cards, and Edit / Remove. (Moving a plug along the trunk is on the canvas.)
+//  cards, and the bar: Edit · Test plug · ⋯ (Remove). (Moving a plug along the
+//  trunk is on the canvas.)
 //  Tapping a wire selects it; Edit then opens the wizard on that pin.
 //
 
@@ -106,14 +107,10 @@ struct PlugSheet: View {
                 }
             }
         }
-        // Edit / Remove stay pinned at the bottom so a long wire list never hides them.
+        // Edit · Test plug · ⋯ stay pinned at the bottom so a long wire list never hides them.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             actions(c)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity)
-                .background(Palette.sheetBg)
-                .overlay(alignment: .top) { Divider().overlay(Palette.divider) }
+                .actionBarBackground()
         }
         .background(Palette.sheetBg)
         .confirmationDialog("Remove this plug?", isPresented: $confirmRemove, titleVisibility: .visible) {
@@ -467,6 +464,7 @@ struct PlugSheet: View {
         .padding(.vertical, 9)
     }
 
+    /// The plug's bar, where the main screen's bar sits: Edit · Test plug · ⋯ (Remove).
     private func actions(_ c: Connector) -> some View {
         HStack(spacing: 8) {
             Button {
@@ -474,15 +472,20 @@ struct PlugSheet: View {
             } label: {
                 if c.locked != nil { Label("Edit", systemImage: "lock.fill") } else { Text("Edit") }
             }
+            .buttonStyle(ActionBarButtonStyle(primary: true))
             if let onTest {
-                Button("Test this plug") { onTest(c) }
+                Button("Test plug") { onTest(c) }
+                    .buttonStyle(ActionBarButtonStyle())
             }
-            Spacer()
-            Button("Remove", role: .destructive) {
-                confirmRemove = true
+            Menu {
+                Button("Remove plug…", role: .destructive) {
+                    confirmRemove = true
+                }
+            } label: {
+                ActionBarMoreLabel()
             }
+            .accessibilityLabel("More for this plug")
         }
-        .buttonStyle(.bordered)
     }
 
     /// "Continuity ✓ 0.30 Ω · Dec 29, 2026" and the like.
