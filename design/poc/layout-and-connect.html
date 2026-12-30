@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Main screen layout and connect view (POC)</title>
+<meta name="claude:search" content="Clickable phone mockup of a redesigned harness editor main screen: harness name dropdown with a harness list, view controls floating on the canvas, a bottom action bar that changes when a plug is selected, and a side-by-side connect view for joining pins on two plugs with color suggestions.">
+<style>
+:root{--bg-neutral:#eceae4;--text-secondary:#5f5e5a;--border:#b9b6ad;--sel:rgba(0,0,0,.12);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg-neutral:#22252b;--text-secondary:#a4a8b0;--border:#4a515c;--sel:rgba(255,255,255,.16)}body{background:#15171b;color:#eee}}
+*{box-sizing:border-box;min-width:0}
+body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:16px;-webkit-user-select:none;user-select:none}
+h1{font-size:17px;font-weight:600;margin:0 0 4px}
+.note{font-size:13px;color:var(--text-secondary);margin:0 0 12px;max-width:860px}
+.wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.col{flex:1 1 360px;max-width:420px}
+.seg{display:flex;gap:6px;margin-bottom:10px;max-width:420px}
+.seg button{flex:1;font:inherit;font-size:14px;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;cursor:pointer;min-height:36px}
+.seg button.sel{background:var(--sel);font-weight:600}
+button:focus-visible{outline:2px solid #e2a355;outline-offset:2px}
+.side{background:var(--bg-neutral);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--text-secondary);line-height:1.45}
+.side b{color:inherit}
+.side ul{padding-left:18px;margin:6px 0}
+.phone{position:relative;background:#12151a;border-radius:18px;overflow:hidden;height:640px;color:#eef0f3;display:flex;flex-direction:column}
+.view{display:none;flex-direction:column;flex:1;min-height:0}
+.view.on{display:flex}
+.top{display:flex;align-items:center;gap:8px;padding:12px 12px 8px}
+.hname{flex:1;display:flex;align-items:center;gap:6px;background:none;border:none;color:#fff;font:inherit;font-size:19px;font-weight:700;padding:6px 4px;cursor:pointer;text-align:left}
+.hname small{font-size:12px;font-weight:500;color:#8b93a1;display:block}
+.hname .chev{color:#e8b25c;font-size:14px}
+.icon{width:40px;height:40px;border-radius:12px;border:none;background:#262b33;color:#cfd4db;font-size:18px;cursor:pointer;display:grid;place-items:center}
+.canvas{position:relative;flex:1;min-height:0;overflow:hidden;background:#12151a}
+.canvas svg{width:100%;height:100%;display:block}
+.float{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.float button{width:40px;height:40px;border-radius:12px;border:1px solid #3a414c;background:rgba(27,31,38,.95);color:#cfd4db;font-size:16px;cursor:pointer}
+.float button.on{border-color:#e8b25c;color:#e8b25c}
+.pop{position:absolute;right:56px;top:10px;background:#1b1f26;border:1px solid #3a414c;border-radius:12px;padding:6px;display:none;width:190px;z-index:3}
+.pop button{display:block;width:100%;text-align:left;background:none;border:none;color:#eef0f3;font:inherit;font-size:14px;padding:9px 10px;border-radius:8px;cursor:pointer}
+.pop button.sel{background:#2d2a22;color:#e8b25c;font-weight:600}
+.pop .h{font-size:11px;font-weight:700;color:#8b93a1;padding:6px 10px 2px}
+.tabedge{position:absolute;left:0;top:40%;width:22px;height:64px;border-radius:0 10px 10px 0;background:#2a2e35;color:#e8b25c;font-size:12px;display:grid;place-items:center;writing-mode:vertical-rl}
+.bar{display:flex;gap:8px;padding:10px 12px 16px;background:#181c22;border-top:1px solid #2c323b;align-items:stretch}
+.bar button{border:none;border-radius:12px;background:#2a2e35;color:#eef0f3;font:inherit;font-size:14px;font-weight:600;padding:12px 8px;cursor:pointer;flex:1;min-height:48px}
+.bar button.primary{background:#e8b25c;color:#1a1408}
+.bar button.more{flex:0 0 48px;font-size:18px}
+.bar .ctx{flex:0 0 100%;font-size:12px;color:#8b93a1;margin:-2px 2px 2px}
+.bar.wrapbar{flex-wrap:wrap}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1b1f26;border-radius:18px 18px 0 0;padding:14px 16px 18px;transform:translateY(105%);transition:transform .28s ease;max-height:86%;overflow:auto;z-index:5;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+.sheet.on{transform:none}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;z-index:4}
+.dim.on{display:block}
+.sheet h2{font-size:18px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 button{background:none;border:none;color:#e8b25c;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.search{width:100%;font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid #3a414c;background:#12151a;color:#eef0f3;margin-bottom:8px}
+.hrow{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:12px;cursor:pointer}
+.hrow.on{background:#2d2a22}
+.hrow .t{flex:1}
+.hrow b{display:block;font-size:15px}
+.hrow span{font-size:12px;color:#8b93a1}
+.hrow .ok{color:#5cc46c}
+.hrow .grip{color:#5d6773;font-size:16px}
+.newh{display:block;width:100%;margin-top:8px;padding:13px;border-radius:12px;border:1.5px dashed #9a600f;background:none;color:#e8b25c;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.menu button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:none;color:#eef0f3;font:inherit;font-size:15px;padding:12px 6px;border-bottom:1px solid #2a2e35;cursor:pointer}
+.menu button.red{color:#ff6b5b}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#2a2e35;color:#eef0f3;font-size:13px;padding:8px 14px;border-radius:16px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:6}
+/* connect view */
+.chead{padding:12px 14px 6px}
+.chead .row{display:flex;justify-content:space-between;align-items:center}
+.chead b{font-size:18px}
+.chead button{background:none;border:none;color:#e8b25c;font:inherit;font-size:15px;font-weight:600;cursor:pointer;padding:6px}
+.chead p{font-size:13px;color:#9aa3af;margin:4px 0 0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 14px 8px}
+.chips button{flex:none;border:1px solid #3a414c;background:#1b1f26;color:#cfd4db;border-radius:16px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chips button.sel{border-color:#e8b25c;color:#e8b25c;background:#2d2a22;font-weight:600}
+.cols{position:relative;flex:1;min-height:0;overflow:auto;padding:4px 10px 10px}
+.colhdr{display:grid;grid-template-columns:1fr 54px 1fr;font-size:11px;font-weight:700;color:#8b93a1;padding:4px 4px 6px;position:sticky;top:0;background:#12151a;z-index:2}
+.colhdr span:last-child{text-align:right}
+.grid{display:grid;grid-template-columns:1fr 54px 1fr;position:relative}
+.pin{display:flex;align-items:center;gap:8px;padding:8px 8px;margin:3px 0;border-radius:10px;background:#1b1f26;border:1.5px solid transparent;cursor:pointer;min-height:48px;position:relative;z-index:1}
+.pin.r{flex-direction:row-reverse;text-align:right}
+.pin .n{font-size:12px;font-weight:700;color:#e8b25c;width:18px;text-align:center;flex:none}
+.pin .sw{width:22px;height:16px;border-radius:4px;flex:none;border:1px solid #0d0f12}
+.pin .tx{flex:1;font-size:12.5px;line-height:1.25}
+.pin .tx small{display:block;color:#8b93a1;font-size:11px}
+.pin.sel{border-color:#e8b25c;background:#2d2a22}
+.pin.sug{border-color:#5cc46c;border-style:dashed}
+.pin .tag{position:absolute;top:-7px;right:8px;font-size:9.5px;font-weight:700;background:#1c3320;color:#5cc46c;border-radius:6px;padding:1px 5px}
+.pin.r .tag{right:auto;left:8px}
+.pin.linked .n::after{content:" ●";color:#6fb3c9}
+.pin.empty{opacity:.45;cursor:default}
+#links{position:absolute;left:0;top:0;pointer-events:none;z-index:0;overflow:visible}
+.cfoot{padding:10px 12px 16px;background:#181c22;border-top:1px solid #2c323b;font-size:13px;color:#9aa3af;display:flex;gap:8px;align-items:center}
+.cfoot span{flex:1}
+.cfoot button{border:none;border-radius:12px;background:#2a2e35;color:#eef0f3;font:inherit;font-size:14px;font-weight:600;padding:12px 14px;cursor:pointer;min-height:44px}
+.cfoot button.primary{background:#e8b25c;color:#1a1408}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1>Main screen layout and connect view</h1>
+<p class="note">HTML proof of concept, 2026-12-30. Not app code. Two ideas to compare. <b>Layout:</b> the harness name is a dropdown, view controls float on the canvas, and one bottom bar holds the actions, changing when a plug is selected. <b>Connect:</b> both plugs' wires side by side; tap a pin on the left, then one on the right.</p>
+
+<div class="seg" id="mode"><button class="sel" data-v="layout">Layout</button><button data-v="connect">Connect view</button></div>
+
+<div class="wrap">
+<div class="col">
+<div class="phone" id="phone">
+
+  <!-- LAYOUT -->
+  <div class="view on" id="v-layout">
+    <div class="top">
+      <button class="hname" id="hname" aria-haspopup="dialog"><span><span id="hTitle">Engine harness</span> <span class="chev">▾</span><small id="hSub">6 plugs · Continuity: 10 of 14 pins</small></span></button>
+      <button class="icon" id="gear" aria-label="Settings">⚙︎</button>
+    </div>
+    <div class="canvas" id="canvas">
+      <svg id="cv" viewBox="0 0 340 470" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="float">
+        <button id="layersBtn" aria-label="What the canvas shows">◫</button>
+        <button id="fitBtn" aria-label="Fit all">⤢</button>
+      </div>
+      <div class="pop" id="layers">
+        <div class="h">WIRES</div>
+        <button data-w="none">No wires</button><button data-w="sel" class="sel">Selected wire</button><button data-w="all">All linked wires</button>
+        <div class="h">SHOW</div>
+        <button data-r="1" id="rolesBtn">Wire types (hot, signal, ground)</button>
+      </div>
+      <div class="tabedge">AI</div>
+    </div>
+    <div class="bar wrapbar" id="bar"></div>
+  </div>
+
+  <!-- CONNECT -->
+  <div class="view" id="v-connect">
+    <div class="chead">
+      <div class="row"><button id="cCancel">Cancel</button><b>Connect wires</b><button id="cDone">Done</button></div>
+      <p>Tap a wire on <b id="cLeftName">EH-01</b>, then the wire it joins on the other plug.</p>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="cols" id="cols">
+      <div class="colhdr"><span id="lh">EH-01 · Engine</span><span></span><span id="rh">EH-04</span></div>
+      <div class="grid" id="grid"><svg id="links"></svg></div>
+    </div>
+    <div class="cfoot"><span id="cStatus">2 wires joined to EH-04</span><button id="unlink" style="display:none">Unlink</button></div>
+  </div>
+
+  <div class="dim" id="dim"></div>
+  <div class="sheet" id="hsheet">
+    <h2>Harnesses <button id="hEdit">Edit</button></h2>
+    <input class="search" id="hSearch" placeholder="Search harnesses" aria-label="Search harnesses">
+    <div id="hList"></div>
+    <button class="newh" id="newH">＋ New harness</button>
+  </div>
+  <div class="sheet menu" id="msheet"></div>
+  <div class="toast" id="toast"></div>
+</div>
+</div>
+
+<div class="col">
+<div class="side" id="sideLayout">
+<b>Try</b>
+<ul>
+<li>Tap <b>Engine harness ▾</b> for the list. Search, pick another, or <b>New harness</b> at the bottom. <b>Edit</b> shows rename and reorder handles.</li>
+<li>The two buttons on the canvas corner only change what you see: <b>◫</b> (wires and wire types) and <b>⤢</b> (fit all).</li>
+<li>With nothing selected the bottom bar is <b>+ Plug · Test harness · ⋯</b>. Tap a plug: it becomes <b>Edit · Test plug · Connect… · ⋯</b> for that plug. Tap empty canvas to go back.</li>
+<li><b>⋯</b> holds the rare actions only: export, check, rename, delete (harness), or move and remove (plug).</li>
+</ul>
+<b>What goes away</b>
+<ul><li>The scrolling tab row and its ＋ New.</li><li>The row of mixed icons above the canvas.</li><li>Test this harness hidden in ⋯.</li></ul>
+<b>Unchanged</b>: tapping a plug still opens its sheet (pinout, wires, notes); the assistant tab stays on the left edge.
+</div>
+<div class="side" id="sideConnect" style="display:none">
+<b>Try</b>
+<ul>
+<li>Tap <b>pin 2</b> (Green/White) on the left. Pins on EH-04 with the same color get a green <b>Same color</b> tag. Tap EH-04 pin 3 to join them; a line is drawn.</li>
+<li>Tap a joined pin to select its link, then <b>Unlink</b>.</li>
+<li>Switch the other plug with the chips at the top. Plugs on other harnesses are listed after this harness's. Each chip shows how many wires already join it.</li>
+<li>Same function also counts as a suggestion (<b>Same job</b>).</li>
+</ul>
+<b>Where it opens</b>: <b>Connect…</b> in the bottom bar with a plug selected, and "Connects to" in the plug wizard (opened on that pin).
+<br><br><b>Nothing is guessed</b>: suggestions are only highlights; a link is made only when you tap both pins.
+</div>
+</div>
+</div>
+
+<script>
+{
+const C={BLK:'#0d0d0d',WHT:'#f4f2ec',RED:'#c9372c',BLU:'#2f6fd6',GRN:'#3c9548',YEL:'#e8c332',ORN:'#e08a2e',BRN:'#6b4630',PNK:'#e493b3',GRY:'#8b9096',VIO:'#7a4fc0'};
+const N={BLK:'Black',WHT:'White',RED:'Red',BLU:'Blue',GRN:'Green',YEL:'Yellow',ORN:'Orange',BRN:'Brown',PNK:'Pink',GRY:'Gray',VIO:'Violet'};
+const $=id=>document.getElementById(id);
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,1600)};
+const sw=code=>{const [m,s]=(code||'').split('/');if(!m)return'#333';return s?`linear-gradient(135deg,${C[m]} 0 60%,${C[s]} 60% 100%)`:C[m]};
+const cname=code=>code?code.split('/').map(t=>N[t]).join(' / '):'';
+
+// ---- data
+const harnesses=[
+ {id:'H1',title:'Engine harness',plugs:6,stat:'Continuity: 10 of 14 pins'},
+ {id:'H2',title:'Dash harness',plugs:9,stat:'Not tested'},
+ {id:'H3',title:'Body harness',plugs:14,stat:'Continuity tested · Dec 29',ok:true},
+ {id:'H4',title:'Lighting',plugs:4,stat:'Not tested'},
+ {id:'H5',title:'Fuel pump relay',plugs:2,stat:'Component',comp:true},
+ {id:'H6',title:'ECU sub-harness',plugs:7,stat:'Not tested'},
+ {id:'H7',title:'Trailer',plugs:3,stat:'Not tested'},
+];
+let active='H1',editing=false;
+const plugs=[{id:'EH-01',y:50,n:4,lock:true},{id:'EH-02',y:125,n:3},{id:'EH-03',y:200,n:2},{id:'EH-04',y:275,n:4,lock:true},{id:'EH-05',y:350,n:3},{id:'EH-06',y:425,n:2}];
+let selPlug=null,wireMode='sel',roles=false;
+
+// ---- canvas
+function draw(){
+  const cols=['#3c9548','#c9372c','#2f6fd6','#e8c332','#e08a2e','#8b9096'];
+  let s='';
+  for(let x=0;x<340;x+=20)s+=`<line x1="${x}" y1="0" x2="${x}" y2="470" stroke="#252b34" stroke-width=".5"/>`;
+  for(let y=0;y<470;y+=20)s+=`<line x1="0" y1="${y}" x2="340" y2="${y}" stroke="#252b34" stroke-width=".5"/>`;
+  s+=`<rect x="161" y="20" width="18" height="430" rx="9" fill="#262b33" stroke="#4a515c"/>`;
+  if(wireMode=='all'||(wireMode=='sel'&&selPlug)){
+    const pairs=[[0,3],[1,4],[2,5],[0,4]];
+    pairs.forEach(([a,b],i)=>{const pa=plugs[a],pb=plugs[b];const on=wireMode=='all'||plugs.indexOf(selPlug)==a||plugs.indexOf(selPlug)==b;if(!on)return;
+      const xa=a%2==0?72:268,xb=b%2==0?72:268,lx=166+i*3;
+      s+=`<path d="M${xa},${pa.y} L${xa},${pa.y+22} L${lx},${pa.y+22} L${lx},${pb.y+22} L${xb},${pb.y+22} L${xb},${pb.y}" fill="none" stroke="${cols[i]}" stroke-width="2.2" opacity=".9"/>`})
+  }
+  plugs.forEach((p,i)=>{const left=i%2==0,cx=left?72:268,on=selPlug==p;const ex=left?cx+42:cx-42;
+    s+=`<line x1="${ex}" y1="${p.y}" x2="${left?161:179}" y2="${p.y}" stroke="#565e6a" stroke-width="5"/>`;
+    s+=`<g data-p="${p.id}" style="cursor:pointer"><rect x="${cx-42}" y="${p.y-17}" width="84" height="34" rx="6" fill="#1b1f26" stroke="${on?'#e8b25c':'#7c8794'}" stroke-width="${on?2:1}"/>`;
+    for(let k=0;k<p.n;k++){const x=cx-(p.n-1)*8.5+k*17;const rc=roles?['#e0533f','#2f6fd6','#8b9096'][k%3]:'#e2a355';s+=`<circle cx="${x}" cy="${p.y}" r="5" fill="${rc}" stroke="#0d0f12"/>`}
+    s+=`<text x="${cx}" y="${p.y+31}" text-anchor="middle" font-size="11" font-weight="700" fill="#e8b25c">${p.id}</text>`;
+    if(p.lock)s+=`<circle cx="${cx+42}" cy="${p.y-17}" r="7" fill="#12151a"/><text x="${cx+42}" y="${p.y-13.5}" text-anchor="middle" font-size="9" fill="#5cc46c">🔒</text>`;
+    s+='</g>'});
+  $('cv').innerHTML=s;
+  $('cv').querySelectorAll('[data-p]').forEach(g=>g.onclick=e=>{e.stopPropagation();selPlug=plugs.find(p=>p.id==g.dataset.p);draw();bar()});
+}
+$('cv').onclick=()=>{if(selPlug){selPlug=null;draw();bar()}};
+
+function bar(){
+  const b=$('bar');
+  if(selPlug){
+    b.innerHTML=`<div class="ctx">${selPlug.id} selected${selPlug.lock?' · 🔒 continuity tested':''}</div>
+      <button id="bEdit">Edit</button><button id="bTest">Test plug</button><button id="bConn">Connect…</button><button class="more" id="bMore" aria-label="More for this plug">⋯</button>`;
+    $('bEdit').onclick=()=>toast(selPlug.lock?'Unlock '+selPlug.id+'? (warning, then the plug editor)':'Opens the plug editor');
+    $('bTest').onclick=()=>toast('Starts Test this plug');
+    $('bConn').onclick=()=>openConnect(selPlug.id);
+    $('bMore').onclick=()=>menu([['Move up','↑'],['Move down','↓'],['Duplicate','⧉'],['Remove plug','🗑','red']]);
+  }else{
+    b.innerHTML=`<button class="primary" id="bAdd">＋ Plug</button><button id="bTestH">Test harness</button><button class="more" id="bMoreH" aria-label="More for this harness">⋯</button>`;
+    $('bAdd').onclick=()=>toast('Opens the plug wizard');
+    $('bTestH').onclick=()=>toast('Starts Test this harness');
+    $('bMoreH').onclick=()=>menu([['Export (PDF, PNG, SVG, CSV)','⇪'],['Check this harness','✓'],['Rename','✎'],['Delete harness','🗑','red']]);
+  }
+}
+function menu(items){const m=$('msheet');m.innerHTML=items.map(([t,i,c])=>`<button class="${c||''}"><span>${i}</span>${t}</button>`).join('')+'<button style="justify-content:center;color:#e8b25c;border:none">Cancel</button>';
+  m.querySelectorAll('button').forEach(b=>b.onclick=closeSheets);openSheet('msheet')}
+function openSheet(id){$('dim').classList.add('on');$(id).classList.add('on')}
+function closeSheets(){$('dim').classList.remove('on');document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));$('layers').style.display='none'}
+$('dim').onclick=closeSheets;
+
+// harness list
+function hList(){const q=$('hSearch').value.toLowerCase();
+  $('hList').innerHTML=harnesses.filter(h=>h.title.toLowerCase().includes(q)).map(h=>`<div class="hrow ${h.id==active?'on':''}" data-h="${h.id}">
+    ${editing?'<span class="grip">≡</span>':''}<div class="t"><b>${h.comp?'◇ ':''}${h.title}</b><span class="${h.ok?'ok':''}">${h.plugs} plugs · ${h.stat}</span></div>
+    ${editing?'<span style="color:#e8b25c;font-size:13px">Rename</span>':(h.id==active?'<span style="color:#e8b25c">✓</span>':'')}</div>`).join('');
+  $('hList').querySelectorAll('.hrow').forEach(r=>r.onclick=()=>{if(editing){toast('Rename '+harnesses.find(h=>h.id==r.dataset.h).title);return}
+    active=r.dataset.h;const h=harnesses.find(x=>x.id==active);$('hTitle').textContent=h.title;$('hSub').textContent=`${h.plugs} plugs · ${h.stat}`;closeSheets()})}
+$('hname').onclick=()=>{editing=false;$('hEdit').textContent='Edit';$('hSearch').value='';hList();openSheet('hsheet')};
+$('hSearch').oninput=hList;
+$('hEdit').onclick=()=>{editing=!editing;$('hEdit').textContent=editing?'Done':'Edit';hList()};
+$('newH').onclick=()=>{closeSheets();toast('Opens Add a harness (blank, template or component)')};
+$('gear').onclick=()=>toast('Opens Settings');
+$('fitBtn').onclick=()=>toast('Fits the whole harness');
+$('layersBtn').onclick=e=>{e.stopPropagation();const l=$('layers');l.style.display=l.style.display=='block'?'none':'block'};
+$('layers').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{wireMode=b.dataset.w;$('layers').querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('sel',x==b));draw()});
+$('rolesBtn').onclick=()=>{roles=!roles;$('rolesBtn').classList.toggle('sel',roles);$('layersBtn').classList.toggle('on',roles);draw()};
+$('canvas').addEventListener('click',e=>{if(!e.target.closest('.pop')&&!e.target.closest('.float'))$('layers').style.display='none'});
+
+// ---- connect view
+const wires={
+ 'EH-01':[{c:'BLK',f:'Ground'},{c:'GRN/WHT',f:'Coolant temp signal'},null,{c:'YEL',f:'Injector 1'}],
+ 'EH-04':[{c:'ORN',f:'Ignition coil 1'},{c:'PNK',f:'Sensor 5 V'},{c:'GRN/WHT',f:'Coolant temp signal'},{c:'BLK',f:'Ground'},{c:'YEL',f:'Injector 1'},{c:'GRN/WHT',f:'Oil temp signal'}],
+ 'EH-05':[{c:'YEL',f:'Injector 1'},{c:'RED',f:'Switched 12 V'},null],
+ 'EH-02':[{c:'RED',f:'Switched 12 V'},{c:'BRN',f:'Fan relay'},{c:'GRY',f:'Tach'}],
+ 'DS-03':[{c:'GRY',f:'Tach'},{c:'BLK',f:'Ground'},{c:'VIO',f:'Oil pressure'}],
+};
+const others=[['EH-04','Engine'],['EH-05','Engine'],['EH-02','Engine'],['DS-03','Dash']];
+let left='EH-01',right='EH-04',pick=null,linkSel=null;
+let links=[{a:0,p:'EH-04',b:3},{a:3,p:'EH-05',b:0}];
+function openConnect(id){left=id=='EH-04'?'EH-01':'EH-01';setMode('connect')}
+function chips(){$('chips').innerHTML=others.map(([id,h])=>{const n=links.filter(l=>l.p==id).length;return `<button class="${id==right?'sel':''}" data-c="${id}">${id}${h!='Engine'?' · '+h:''}${n?` · ${n} joined`:''}</button>`}).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{right=b.dataset.c;pick=null;linkSel=null;renderC()})}
+function renderC(){
+  chips();
+  $('lh').textContent=left+' · this plug';$('rh').textContent=right+(others.find(o=>o[0]==right)[1]!='Engine'?' · '+others.find(o=>o[0]==right)[1]:'');
+  const L=wires[left],R=wires[right];const rows=Math.max(L.length,R.length);
+  const lp=pick!=null?L[pick]:null;
+  let h='<svg id="links"></svg>';
+  for(let i=0;i<rows;i++){
+    const a=L[i],b=R[i];
+    if(a){const linked=links.some(l=>l.a==i);h+=`<div class="pin ${pick==i?'sel':''} ${linked?'linked':''}" data-l="${i}"><span class="n">${i+1}</span><span class="sw" style="background:${sw(a.c)}"></span><span class="tx">${a.f}<small>${cname(a.c)}</small></span></div>`}
+    else h+=i<L.length?`<div class="pin empty"><span class="n">${i+1}</span><span class="tx">Empty</span></div>`:'<div></div>';
+    h+='<div></div>';
+    if(b){const linked=links.some(l=>l.p==right&&l.b==i);let tag='',sug='';
+      if(lp&&!links.some(l=>l.a==pick&&l.p==right&&l.b==i)){if(b.c==lp.c){tag='Same color';sug='sug'}else if(b.f==lp.f){tag='Same job';sug='sug'}}
+      if(lp&&b.c==lp.c&&b.f==lp.f)tag='Same color and job';
+      const isSel=linkSel&&linkSel.p==right&&linkSel.b==i;
+      h+=`<div class="pin r ${sug} ${linked?'linked':''} ${isSel?'sel':''}" data-r="${i}">${tag?`<span class="tag">${tag}</span>`:''}<span class="n">${i+1}</span><span class="sw" style="background:${sw(b.c)}"></span><span class="tx">${b.f}<small>${cname(b.c)}</small></span></div>`}
+    else h+=i<R.length?`<div class="pin r empty"><span class="n">${i+1}</span><span class="tx">Empty</span></div>`:'<div></div>';
+  }
+  $('grid').innerHTML=h;
+  $('grid').querySelectorAll('[data-l]').forEach(e=>e.onclick=()=>{const i=+e.dataset.l;linkSel=null;pick=pick==i?null:i;const ex=links.find(l=>l.a==i&&l.p==right);if(ex&&pick!=null){linkSel=ex}renderC()});
+  $('grid').querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>{const i=+e.dataset.r;
+    if(pick==null){const ex=links.find(l=>l.p==right&&l.b==i);linkSel=ex||null;renderC();return}
+    if(links.some(l=>l.a==pick&&l.p==right&&l.b==i)){linkSel=links.find(l=>l.a==pick&&l.p==right&&l.b==i);renderC();return}
+    links.push({a:pick,p:right,b:i});toast(`${left} pin ${pick+1} joined to ${right} pin ${i+1}`);pick=null;linkSel=null;renderC()});
+  requestAnimationFrame(lines);
+  const n=links.filter(l=>l.p==right).length;
+  $('cStatus').textContent=linkSel?`${left} pin ${linkSel.a+1} ↔ ${right} pin ${linkSel.b+1}`:pick!=null?`Now tap the wire pin ${pick+1} joins on ${right}`:`${n} wire${n==1?'':'s'} joined to ${right}`;
+  $('unlink').style.display=linkSel?'block':'none';
+}
+function lines(){const g=$('grid'),svg=$('links');const r=g.getBoundingClientRect();svg.setAttribute('width',r.width);svg.setAttribute('height',r.height);
+  let s='';links.filter(l=>l.p==right).forEach(l=>{const a=g.querySelector(`[data-l="${l.a}"]`),b=g.querySelector(`[data-r="${l.b}"]`);if(!a||!b)return;
+    const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();const x1=ra.right-r.left,y1=ra.top+ra.height/2-r.top,x2=rb.left-r.left,y2=rb.top+rb.height/2-r.top;
+    const col=C[wires[left][l.a].c.split('/')[0]];const on=linkSel&&linkSel.a==l.a&&linkSel.b==l.b;
+    s+=`<path d="M${x1},${y1} C${x1+28},${y1} ${x2-28},${y2} ${x2},${y2}" fill="none" stroke="${col=='#0d0d0d'?'#7c8794':col}" stroke-width="${on?4:2.5}"/>`});
+  svg.innerHTML=s}
+$('unlink').onclick=()=>{links=links.filter(l=>l!==linkSel);toast('Unlinked');linkSel=null;renderC()};
+$('cCancel').onclick=()=>setMode('layout');
+$('cDone').onclick=()=>{toast('Saved. Joined wires get matching net ids');setTimeout(()=>setMode('layout'),300)};
+
+// ---- mode switch
+function setMode(m){document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('sel',b.dataset.v==m));
+  $('v-layout').classList.toggle('on',m=='layout');$('v-connect').classList.toggle('on',m=='connect');
+  $('sideLayout').style.display=m=='layout'?'':'none';$('sideConnect').style.display=m=='connect'?'':'none';
+  closeSheets();if(m=='connect'){pick=null;linkSel=null;renderC()}}
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.v));
+addEventListener('resize',()=>{if($('v-connect').classList.contains('on'))lines()});
+draw();bar();
+}
+</script>
+</body>
+</html>

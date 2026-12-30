@@ -14,6 +14,7 @@ This folder is not under `docs/`, so GitHub Pages does not publish it.
 | [`poc/wire-paths-maxed.html`](poc/wire-paths-maxed.html) | #29, 444 pins, 222 links | 2026-12-02 | Selected wire holds up; All linked is texture only |
 | [`poc/test-run.html`](poc/test-run.html) | #27 test run (later #15, #12) | 2026-12-06 | Approved (12 V battery icon on the power check) |
 | [`poc/test-run-meter.html`](poc/test-run-meter.html) | #12 continuity test with the Pokit (phase 1) | 2026-12-29 | Approved; plugs lock at the end of a run; built on `ios-meter` |
+| [`poc/layout-and-connect.html`](poc/layout-and-connect.html) | #37 main screen layout, #38 connect wires | 2026-12-30 | Approved direction ("looks cleaner"; connect view "good") |
 
 ## Decisions
 
