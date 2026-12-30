@@ -277,7 +277,8 @@ of 2026-12-05 (Xcode's count; 361 with the test run on `ios-test-run`,
   and if no reading arrives for 1.5 s. Timing log in Settings in TestFlight
   and debug builds. Not built yet: the assistant recognizing parts you
   mention (planned for #36).
-- TestFlight 1.1 (2), uploaded 2026-12-30 from `testflight-1.1`: 1.1 (1)
+- TestFlight 1.1 (3), uploaded 2026-12-30 from `testflight-1.1`: 1.1 (2) plus
+  the main screen layout (#37) and Connect wires (#38). 1.1 (2): 1.1 (1)
   plus the meter continuity test. (A 1.0 (2) upload made by mistake the same
   night should be expired in App Store Connect.)
 - Main screen layout (#37; branch `ios-main-layout`, from `testflight-1.1`;
