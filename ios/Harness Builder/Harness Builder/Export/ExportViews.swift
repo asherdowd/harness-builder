@@ -70,6 +70,32 @@ private enum Col {
     static let gauge: CGFloat = 40
     static let type: CGFloat = 56
     static let sure: CGFloat = 66
+    static let test: CGFloat = 78
+}
+
+/// "12 plugs · Continuity tested Dec 29, 2026" or "· Continuity: 10 of 14 pins".
+func exportSubtitle(_ harness: Harness) -> String {
+    var text = "\(harness.connectors.count) plugs"
+    let st = Continuity.status(of: harness)
+    if let d = Continuity.testedDate(of: harness) {
+        text += " · Continuity tested \(Continuity.display(d)) (results in the continuity table)"
+    } else if st.done > 0 {
+        text += " · Continuity: \(st.done) of \(st.total) pins (results in the continuity table)"
+    }
+    return text
+}
+
+/// The wire table's continuity column: "✓ 0.30 Ω", "Flag 3.9 Ω", "Off canvas".
+func exportTestLabel(_ t: PinTest?) -> String {
+    guard let t else { return "" }
+    let o = t.ohms.map { MeterFormat.ohms($0) }
+    switch t.result {
+    case .pass: return "✓ " + (o ?? "OK")
+    case .flag: return "Flag " + (o ?? "open")
+    case .problem: return "Problem"
+    case .part: return "Part"
+    case .off: return "Off canvas"
+    }
 }
 
 private func sureLabel(_ c: String?) -> String {
@@ -115,6 +141,7 @@ struct ExportPlugHeader: View {
                 Text("AWG").frame(width: Col.gauge, alignment: .leading)
                 Text("Type").frame(width: Col.type, alignment: .leading)
                 Text("Sure?").frame(width: Col.sure, alignment: .leading)
+                Text("Continuity").frame(width: Col.test, alignment: .leading)
             }
             .font(.system(size: 8, weight: .semibold))
             .foregroundStyle(Palette.nameText)
@@ -140,6 +167,9 @@ struct ExportWireRow: View {
                 Text(p.gauge.map { "\($0)" } ?? "").frame(width: Col.gauge, alignment: .leading)
                 Text(typeLabel(p.role)).frame(width: Col.type, alignment: .leading)
                 Text(sureLabel(p.confidence)).frame(width: Col.sure, alignment: .leading)
+                Text(exportTestLabel(p.test))
+                    .foregroundStyle(p.test.map { $0.isDone ? Palette.okGreen : Palette.warnStrong } ?? Palette.chipText)
+                    .frame(width: Col.test, alignment: .leading)
             } else {
                 Color.clear.frame(width: Col.swatch, height: 1)
                 Text("Empty")
@@ -172,7 +202,7 @@ struct ExportCoverPage: View {
                 Text(harness.title)
                     .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(Palette.text)
-                Text("\(harness.connectors.count) plugs")
+                Text(exportSubtitle(harness))
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.nameText)
             }
@@ -220,6 +250,97 @@ struct ExportTablePage: View {
     }
 }
 
+/// One page of the continuity table: every tested pin, its ohms, result and date.
+struct ExportContinuityPage: View {
+    let title: String
+    let rows: [ContinuityExportRow]
+    let page: Int
+    let pages: Int
+
+    var body: some View {
+        let m = HarnessExporter.margin
+        VStack(alignment: .leading, spacing: 0) {
+            Text("\(title): continuity test (page \(page) of \(pages))")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Palette.nameText)
+                .frame(height: HarnessExporter.pageTitleH, alignment: .topLeading)
+            ContinuityExportHeader()
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, r in ContinuityExportLine(row: r) }
+            Spacer(minLength: 0)
+        }
+        .padding(m)
+        .frame(width: HarnessExporter.pageW, height: HarnessExporter.pageH, alignment: .topLeading)
+        .exportBackground()
+    }
+}
+
+struct ContinuityExportRow: Equatable {
+    var plug: String
+    var pin: Int
+    var color: String?
+    var test: PinTest
+    var part: String?
+
+    static func rows(_ h: Harness) -> [ContinuityExportRow] {
+        h.connectors.flatMap { c in
+            c.flatPins.compactMap { fp -> ContinuityExportRow? in
+                guard let t = fp.pin.test else { return nil }
+                let k = PinKey(plug: c.id, pin: fp.number)
+                let part = h.parts?.first { $0.a == k || $0.b == k }?.summary
+                return ContinuityExportRow(plug: c.title, pin: fp.number, color: fp.pin.color, test: t, part: part)
+            }
+        }
+    }
+
+    var result: String {
+        switch test.result {
+        case .pass: return "Passed"
+        case .flag: return test.ohms == nil ? "Flagged, no continuity" : "Flagged"
+        case .problem: return "Problem"
+        case .part: return "Part, not testable"
+        case .off: return "Off canvas, accepted"
+        }
+    }
+}
+
+private struct ContinuityExportHeader: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("Plug").frame(width: 120, alignment: .leading)
+            Text("Pin").frame(width: 26, alignment: .trailing)
+            Text("Color").frame(width: 90, alignment: .leading)
+            Text("Ohms").frame(width: 60, alignment: .trailing)
+            Text("Result").frame(width: 110, alignment: .leading)
+            Text("Part").frame(maxWidth: .infinity, alignment: .leading)
+            Text("Tested").frame(width: 80, alignment: .leading)
+        }
+        .font(.system(size: 8, weight: .semibold))
+        .foregroundStyle(Palette.nameText)
+        .frame(height: HarnessExporter.rowH)
+    }
+}
+
+private struct ContinuityExportLine: View {
+    let row: ContinuityExportRow
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(row.plug).frame(width: 120, alignment: .leading)
+            Text("\(row.pin)").foregroundStyle(Palette.idText).frame(width: 26, alignment: .trailing)
+            Text(WireColor.label(row.color)).frame(width: 90, alignment: .leading)
+            Text(row.test.ohms.map { MeterFormat.ohms($0) } ?? "—").frame(width: 60, alignment: .trailing)
+            Text(row.result)
+                .foregroundStyle(row.test.isDone ? Palette.okGreen : Palette.warnStrong)
+                .frame(width: 110, alignment: .leading)
+            Text(row.part ?? "").frame(maxWidth: .infinity, alignment: .leading)
+            Text(Continuity.display(row.test.date)).frame(width: 80, alignment: .leading)
+        }
+        .font(.system(size: 10))
+        .foregroundStyle(Palette.chipText)
+        .lineLimit(1)
+        .frame(height: HarnessExporter.rowH)
+    }
+}
+
 // MARK: - PNG sheet
 
 /// One tall image: name, drawing, and (optionally) all the wires.
@@ -255,7 +376,7 @@ struct ExportImageSheet: View {
                 Text(harness.title)
                     .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(Palette.text)
-                Text("\(harness.connectors.count) plugs")
+                Text(exportSubtitle(harness))
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.nameText)
             }

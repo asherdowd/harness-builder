@@ -55,6 +55,10 @@ struct AIReviewSheet: View {
                         if !p.errors.isEmpty {
                             card("Can't apply this", warn: true, lines: p.errors)
                         } else {
+                            let unlocks = Self.unlocks(p)
+                            if !unlocks.isEmpty {
+                                card("Unlocks continuity-tested plugs", warn: true, lines: unlocks)
+                            }
                             content(p)
                         }
                     }
@@ -111,6 +115,23 @@ struct AIReviewSheet: View {
         Text("Pins the assistant fills in are marked Guess until you confirm them.")
             .font(.system(size: 12))
             .foregroundStyle(Palette.nameText)
+    }
+
+    /// Locked plugs this change would unlock, as lines for a warning card.
+    static func unlocks(_ p: ProposalPreview) -> [String] {
+        guard let after = p.after else { return [] }
+        let result = Continuity.invalidate(old: p.base, new: after)
+        var lines: [String] = []
+        for h in p.base.harnesses {
+            for c in h.connectors {
+                guard let date = c.locked else { continue }
+                let now = result.harnesses.first { $0.id == h.id }?.connectors.first { $0.id == c.id }
+                if now == nil || now?.locked == nil {
+                    lines.append("\(c.title) passed a full continuity test on \(Continuity.display(date)). This change unlocks it, and the wires it changes lose their continuity marks.")
+                }
+            }
+        }
+        return lines
     }
 
     private func describe(_ c: FieldChange) -> String {

@@ -1,6 +1,6 @@
 {
   "title": "Harness Builder Test Run",
-  "updated": "Updated 2026-12-06 for the test run (K45 to K51; K43 and K44 are on the retry-with-Sonnet branch). Earlier: plug from text (K27 to K33), link icon and jump (K34 to K36), wire paths (K37 to K42). Earlier checks unchanged from the Version 1.0, Build 1 run.",
+  "updated": "Updated 2026-12-29 for the meter continuity test (K52 to K66). Earlier: the test run (K45 to K51; K43 and K44 are on the retry-with-Sonnet branch), plug from text (K27 to K33), link icon and jump (K34 to K36), wire paths (K37 to K42). Earlier checks unchanged from the Version 1.0, Build 1 run.",
   "sections": [
     {
       "k": "A",
@@ -967,7 +967,7 @@
       "id": "K47",
       "title": "One wire at a time",
       "steps": "Look at the test screen, then tap OK a few times.",
-      "expected": "The canvas zooms to one wire drawn in its color, both pins pulse (no pulse with Reduce Motion on), other plugs are faded. The box says \"plug \u00b7 pin N \u2192 plug \u00b7 pin M\" and the color. OK moves to the next wire and the count goes up. Nothing else on the main screen can be reached."
+      "expected": "The canvas zooms to one wire drawn in its color, both pins pulse (no pulse with Reduce Motion on), other plugs are faded. The box says \"plug · pin N → plug · pin M\" and the color. OK moves to the next wire and the count goes up. Nothing else on the main screen can be reached."
     },
     {
       "id": "K48",
@@ -984,14 +984,104 @@
     {
       "id": "K50",
       "title": "Test a whole harness",
-      "steps": "Open the harness menu (\u22ef) and tap Test this harness.",
-      "expected": "Every linked wire on the harness is checked once, in plug order. A wire joining three pins is checked twice (first pin to each of the others). Pins with no other end are not included. A harness with no shared wires shows Nothing to check."
+      "steps": "Open the harness menu (⋯) and tap Test this harness.",
+      "expected": "Every linked wire on the harness is checked once, in plug order. A wire joining three pins is checked twice (first pin to each of the others). A pin whose wire has no other end on this harness gets its own \"goes off canvas\" step. A harness with no wired pins shows Nothing to check."
     },
     {
       "id": "K51",
       "title": "Screen stays awake",
       "steps": "Start a test run and leave the phone untouched longer than its Auto-Lock time. Then close the run and wait again.",
       "expected": "The screen doesn't lock during the run. After closing it, Auto-Lock works as normal."
+    },
+    {
+      "id": "K52",
+      "title": "Bluetooth permission",
+      "steps": "On a phone, start a test run, tap Yes, the power is off.",
+      "expected": "iOS asks to use Bluetooth with the message about reading your multimeter. Tapping Don't Allow shows \"Bluetooth isn't allowed\" with where to turn it on."
+    },
+    {
+      "id": "K53",
+      "title": "Connect the meter",
+      "steps": "Wake the Pokit (press its button twice) with the Pokit app closed. Start a test run.",
+      "expected": "Connected: Pokit Pro with the battery voltage. If not found after a few seconds, the tips to press the button twice and close the Pokit app show. Find my meter flashes and beeps the meter."
+    },
+    {
+      "id": "K54",
+      "title": "Switch prompt",
+      "steps": "On the switch screen, slide the meter's switch to V, then A, then the middle.",
+      "expected": "The picture and the line follow the switch within a second or so. Continue only works in the middle. If the reading looks wrong, the tip says to slide to each end and back."
+    },
+    {
+      "id": "K55",
+      "title": "Zero the leads",
+      "steps": "On Zero the leads, touch the probe tips together and hold.",
+      "expected": "Hold still… reading, then the leads' ohms (about 0.1 to 0.3). Start testing enables. Skip also works."
+    },
+    {
+      "id": "K56",
+      "title": "A good wire",
+      "steps": "Probe both pins of a good wire and hold.",
+      "expected": "The ring fills in the hold time (0.5 s by default) while the meter beeps, then Hold still… reading, then the ohms with a ✓, a chirp and a haptic. Lifting the probes moves to the next wire."
+    },
+    {
+      "id": "K57",
+      "title": "Speed",
+      "steps": "Run 10 good wires in a row as fast as you can, then open Settings › Meter › Show timing log.",
+      "expected": "Each wire takes about a second of holding. The log shows each hold and reading time; share it on #12."
+    },
+    {
+      "id": "K58",
+      "title": "A high wire",
+      "steps": "Probe a wire through a 4 Ω bulb (or a long thin wire above the limit).",
+      "expected": "Flagged with the ohms, confidence Low, and Test again now / Test at the end / There's a part in this wire… / Problem."
+    },
+    {
+      "id": "K59",
+      "title": "Test at the end",
+      "steps": "Flag two wires and tap Test at the end on each. Finish the run.",
+      "expected": "After the last wire: 2 wires to test again. Start goes through them; Skip leaves them flagged."
+    },
+    {
+      "id": "K60",
+      "title": "A part in the wire",
+      "steps": "Flag the bulb wire, tap There's a part in this wire…, keep Resistor with the reading, save.",
+      "expected": "The wire passes as a resistor. A later run expects that value (passes within 10%). The plug sheet shows the part on the selected wire, with Change and Remove."
+    },
+    {
+      "id": "K61",
+      "title": "No continuity",
+      "steps": "Probe nothing for a few seconds, tap No continuity?",
+      "expected": "Flagged as No continuity, with the same choices. There's a part offers Diode."
+    },
+    {
+      "id": "K62",
+      "title": "Off canvas",
+      "steps": "Test a plug with a wire whose other end isn't on this harness.",
+      "expected": "A step shows the wire leaving the harness with \"Doesn't connect to anything in this harness\" and Accept, goes off canvas / Problem."
+    },
+    {
+      "id": "K63",
+      "title": "Saved and locked",
+      "steps": "Pass every wire on a plug. Close the run and open the plug.",
+      "expected": "The plug shows a green lock on the canvas and Continuity tested with the date in its sheet. Each wire shows Continuity ✓ with ohms and date. The harness menu shows the harness status."
+    },
+    {
+      "id": "K64",
+      "title": "Unlock to edit",
+      "steps": "On a locked plug tap Edit.",
+      "expected": "The unlock warning names the test date. Unlocking opens the editor; changing a wire's color clears that wire's mark at both ends; the other wires keep theirs."
+    },
+    {
+      "id": "K65",
+      "title": "Exports with continuity",
+      "steps": "Export the harness as PDF with the wire table, and as CSV.",
+      "expected": "The cover shows Continuity tested (or how many pins), the wire table has a Continuity column, the PDF ends with a continuity table, and the CSV has Continuity, Ohms, Tested and Part columns."
+    },
+    {
+      "id": "K66",
+      "title": "Meter idle afterwards",
+      "steps": "Finish or exit a run, then listen to the meter.",
+      "expected": "No beeping: the meter is set to idle and disconnects. It reconnects at the next run."
     }
   ]
 }

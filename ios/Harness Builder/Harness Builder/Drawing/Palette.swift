@@ -77,4 +77,8 @@ enum Palette {
     static let warnText = Color(light: 0x8a1f14, dark: 0xffb4ab)
     static let warnFill = Color(light: 0xfbe3e0, dark: 0x4a1f1b)
     static let linkOutline = Color(light: 0x2b7f9a, dark: 0x6fb3c9)
+
+    // Continuity test results
+    static let okGreen = Color(light: 0x2e7d3a, dark: 0x5cc46c)
+    static let okFill = Color(light: 0xe1f2e3, dark: 0x1c3320)
 }

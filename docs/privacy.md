@@ -12,6 +12,8 @@ Harness Builder is an iPhone and iPad app for mapping wiring harnesses. This pag
 
 Your harnesses, plugs, pins, wire details, notes and settings are saved in the app's private storage on your device. This includes an unsaved-plug draft and a single undo point for the last assistant change. We do not receive any of it. We have no servers, no accounts and no analytics. Deleting the app deletes this data from your device.
 
+If you use a Pokit multimeter for a continuity test, the app talks to it directly over Bluetooth. Its readings are saved with your harness on your device and are not sent anywhere.
+
 If you export a PDF, PNG, SVG, CSV or backup file, or share it from the share sheet, that file goes wherever you send it. That is your choice and is not visible to us.
 
 ## The optional AI assistant

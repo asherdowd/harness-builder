@@ -28,7 +28,9 @@ extension HarnessStore {
     /// snapshot couldn't be saved.
     @discardableResult
     func applyAI(_ preview: ProposalPreview, date: Date = Date()) -> Bool {
-        guard preview.canApply, let after = preview.after, preview.base.harnesses == state.harnesses else { return false }
+        guard preview.canApply, let proposed = preview.after, preview.base.harnesses == state.harnesses else { return false }
+        // Wires the assistant changed lose their continuity marks, as a hand edit would.
+        let after = Continuity.invalidate(old: state, new: proposed)
         let record = AIUndoRecord(before: state, after: after, summary: preview.proposal.summary, date: date)
         do {
             try FileManager.default.createDirectory(at: aiUndoURL.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -102,6 +102,15 @@ enum HarnessExporter {
                     addPage(ctx, ExportTablePage(title: h.title, items: items, page: i + 1, pages: pages.count), style: style)
                 }
             }
+            // The continuity table, when any pin has been tested.
+            let rows = ContinuityExportRow.rows(h)
+            if !rows.isEmpty {
+                let perPage = max(1, Int((pageH - margin * 2 - pageTitleH - rowH) / rowH))
+                let chunks = stride(from: 0, to: rows.count, by: perPage).map { Array(rows[$0..<min($0 + perPage, rows.count)]) }
+                for (i, chunk) in chunks.enumerated() {
+                    addPage(ctx, ExportContinuityPage(title: h.title, rows: chunk, page: i + 1, pages: chunks.count), style: style)
+                }
+            }
         }
         ctx.closePDF()
     }

@@ -28,6 +28,17 @@ struct PlugSheet: View {
     var onTest: ((Connector) -> Void)? = nil
 
     @State private var confirmRemove = false
+    @State private var confirmUnlock = false
+    @State private var partEdit: PartEdit?
+
+    /// Marking a part between the selected pin and another pin on the same harness.
+    private struct PartEdit: Identifiable {
+        let id = UUID()
+        let harnessID: String
+        let a: PinKey
+        let b: PinKey
+        let current: WirePart?
+    }
     @State private var notesOpen = false
     @State private var editingNote = false
     @State private var noteText = ""
@@ -112,6 +123,34 @@ struct PlugSheet: View {
             }
             Button("Cancel", role: .cancel) {}
         }
+        .sheet(item: $partEdit) { e in
+            VStack(spacing: 0) {
+                PartSheet(reading: e.current?.ohms, onSave: { p in
+                    var part = p
+                    part.a = e.a
+                    part.b = e.b
+                    store.setPart(part, between: e.a, e.b, harnessID: e.harnessID)
+                    partEdit = nil
+                }, onCancel: { partEdit = nil })
+                if e.current != nil {
+                    Button("Remove the part", role: .destructive) {
+                        store.setPart(nil, between: e.a, e.b, harnessID: e.harnessID)
+                        partEdit = nil
+                    }
+                    .padding(.bottom, 16)
+                }
+            }
+            .presentationDetents([.large])
+        }
+        .alert("Unlock \(c.title)?", isPresented: $confirmUnlock) {
+            Button("Cancel", role: .cancel) {}
+            Button("Unlock and edit") {
+                store.unlockPlug(id: c.id)
+                onEdit(c, selectedPin)
+            }
+        } message: {
+            Text("\(c.title) passed a full continuity test on \(Continuity.display(c.locked ?? "")). You can still make changes. Any wire you change loses its continuity mark at both ends, and the plug locks again when it passes a new test.")
+        }
     }
 
     // MARK: pieces
@@ -127,6 +166,26 @@ struct PlugSheet: View {
             Text("\(pinCountText(c.pinCount)) · \(c.wiredCount) wired · \(c.spareCount) spare")
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.nameText)
+            continuityLine(c)
+        }
+    }
+
+    /// "Continuity tested · date" with a lock, or how many wired pins are left.
+    @ViewBuilder
+    private func continuityLine(_ c: Connector) -> some View {
+        let st = Continuity.status(of: c)
+        if let locked = c.locked {
+            Button { confirmUnlock = true } label: {
+                Label("Continuity tested · \(Continuity.display(locked))", systemImage: "lock.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Palette.okGreen)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Unlocks the plug for editing")
+        } else if st.total > 0, st.done > 0 {
+            Label("Continuity: \(st.done) of \(st.total) pins", systemImage: "lock.open")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.chipText)
         }
     }
 
@@ -237,10 +296,33 @@ struct PlugSheet: View {
                 hint("This wire isn't connected to another plug yet. Edit the plug and use Connects to.")
             }
             traceGroup("Same wire continues at", same, sub: "same wire")
+            partRows(c, fp, same)
             traceGroup("Does the same job in", job, sub: "same job, other harness")
             traceGroup("This plug as a whole matches", whole, sub: "pins not mapped yet")
             if c.custom != true && links.isEmpty {
                 hint("Nothing mapped for this wire yet.")
+            }
+        }
+    }
+
+    /// A resistor, diode or fuse between the selected pin and each other end on this harness.
+    @ViewBuilder
+    private func partRows(_ c: Connector, _ fp: FlatPin, _ same: [TraceLink]) -> some View {
+        if let ref = store.plug(id: c.id) {
+            let here = same.filter { $0.harnessID == ref.harness.id && $0.pinNumber != nil }
+            ForEach(here) { l in
+                let a = PinKey(plug: c.id, pin: fp.number), b = PinKey(plug: l.plugID, pin: l.pinNumber ?? 0)
+                let part = ref.harness.parts?.first { $0.joins(a, b) }
+                Button {
+                    partEdit = PartEdit(harnessID: ref.harness.id, a: a, b: b, current: part)
+                } label: {
+                    Label(part.map { "\($0.summary) to \(l.plugTitle) pin \(l.pinNumber ?? 0)\($0.guess == true ? " · Guess" : "") · Change" }
+                          ?? "Mark a part in the wire to \(l.plugTitle) pin \(l.pinNumber ?? 0)…",
+                          systemImage: part == nil ? "plus.circle" : "bolt.horizontal")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Palette.amberInk)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -354,6 +436,11 @@ struct PlugSheet: View {
                     Text(WireColor.label(p.color) + (p.gauge.map { " · \($0) AWG" } ?? "") + (p.confidence.map { " · \($0)" } ?? ""))
                         .font(.system(size: 11))
                         .foregroundStyle(Palette.nameText)
+                    if let t = p.test {
+                        Text(Self.testLabel(t))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(t.isDone ? Palette.okGreen : Palette.warnStrong)
+                    }
                 }
                 Spacer()
                 if let target, let n = Self.matchPin(for: p, in: target) {
@@ -382,8 +469,10 @@ struct PlugSheet: View {
 
     private func actions(_ c: Connector) -> some View {
         HStack(spacing: 8) {
-            Button("Edit") {
-                onEdit(c, selectedPin)
+            Button {
+                if c.locked != nil { confirmUnlock = true } else { onEdit(c, selectedPin) }
+            } label: {
+                if c.locked != nil { Label("Edit", systemImage: "lock.fill") } else { Text("Edit") }
             }
             if let onTest {
                 Button("Test this plug") { onTest(c) }
@@ -394,6 +483,19 @@ struct PlugSheet: View {
             }
         }
         .buttonStyle(.bordered)
+    }
+
+    /// "Continuity ✓ 0.30 Ω · Dec 29, 2026" and the like.
+    static func testLabel(_ t: PinTest) -> String {
+        let date = Continuity.display(t.date)
+        let ohms = t.ohms.map { " " + MeterFormat.ohms($0) } ?? ""
+        switch t.result {
+        case .pass: return "Continuity ✓\(ohms) · \(date)"
+        case .flag: return "Continuity flagged\(ohms.isEmpty ? " (no continuity)" : ohms) · \(date)"
+        case .problem: return "Continuity problem\(ohms) · \(date)"
+        case .part: return "Part in the wire, not testable · \(date)"
+        case .off: return "Goes off canvas, accepted · \(date)"
+        }
     }
 
     /// Placeholder rule for "goes to pin N": same netId, else same function text.

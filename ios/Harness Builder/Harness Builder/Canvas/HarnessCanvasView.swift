@@ -120,6 +120,18 @@ struct PlugItemView: View {
             PlugArt(model: item.art, showRoles: showRoles)
                 .position(x: cx, y: item.y)
 
+            // A plug that passed a full continuity test shows a lock.
+            if item.connector.locked != nil {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Palette.okGreen)
+                    .padding(4)
+                    .background(Circle().fill(Palette.bg))
+                    .position(x: cx + w / 2 + 2, y: item.y - h / 2 - 2)
+                    .allowsHitTesting(false)
+                    .accessibilityLabel("Continuity tested")
+            }
+
             // A long name shrinks and then trims rather than running into the trunk.
             Text(item.connector.title)
                 .font(.system(size: 14, weight: .bold))
@@ -344,7 +356,7 @@ struct HarnessCanvasView: View {
     // MARK: test run
 
     /// Space the test screen keeps clear over the top of the canvas (its pin box).
-    static let testTopInset: CGFloat = 110
+    static let testTopInset: CGFloat = 150
 
     /// Zooms so the current check's wire fills the space under the pin box.
     private func zoomToCheck(_ layout: HarnessLayout, in size: CGSize) {
