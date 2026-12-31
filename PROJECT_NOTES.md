@@ -278,6 +278,8 @@ of 2026-12-05 (Xcode's count; 361 with the test run on `ios-test-run`,
   and debug builds. Not built yet: the assistant recognizing parts you
   mention (planned for #36); showing the meter's battery and warning when
   it's low (#39; the connect screen only shows the voltage once).
+- TestFlight 1.1 (4), uploaded 2026-12-31: 1.1 (3) plus wires drawn over
+  the plugs and the wizard's old Connects to picker removed.
 - TestFlight 1.1 (3), uploaded 2026-12-30 from `testflight-1.1`: 1.1 (2) plus
   the main screen layout (#37) and Connect wires (#38). 1.1 (2): 1.1 (1)
   plus the meter continuity test. (A 1.0 (2) upload made by mistake the same
