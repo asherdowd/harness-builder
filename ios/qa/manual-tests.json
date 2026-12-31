@@ -1191,6 +1191,12 @@
       "title": "Hint",
       "steps": "In Connect wires, tap an unjoined wire on the right before picking one on the left.",
       "expected": "The footer says to tap a wire on this plug first. Nothing is joined."
+    },
+    {
+      "id": "K83",
+      "title": "Wires run into their pins",
+      "steps": "Turn on All linked wires (and Wire types), then pick one wire. Export a PDF, PNG and SVG with wires on.",
+      "expected": "Each wire runs over its plug's body and ends at its pin; the pin dot (and role badge) sits on top of the wire. Low-confidence pins look as faint as with wires off. Same in all three exports."
     }
   ]
 }

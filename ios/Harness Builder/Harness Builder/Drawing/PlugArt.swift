@@ -47,13 +47,20 @@ struct PlugArt: View {
 
     let model: ArtModel
     var showRoles: Bool = false
+    /// Pins (and role badges) only, no body: drawn on top of wire paths so a
+    /// wire runs over the plug into its pin, as in the wire paths mockup.
+    var pinsOnly: Bool = false
+    /// The body only: its pins are drawn later, over the wire paths.
+    var bodyOnly: Bool = false
 
     var body: some View {
         let w = model.width
         let h = model.height
         ZStack {
-            bodyLayer(w: w, h: h)
-            ForEach(Array(model.pins.enumerated()), id: \.offset) { item in
+            if !pinsOnly {
+                bodyLayer(w: w, h: h)
+            }
+            ForEach(Array((bodyOnly ? [] : model.pins).enumerated()), id: \.offset) { item in
                 PinDotView(pin: item.element.pin)
                     .position(x: w / 2 + item.element.x, y: h / 2 + item.element.y)
                 if showRoles, item.element.pin.populated, let role = WireRole(rawValue: item.element.pin.role ?? "") {

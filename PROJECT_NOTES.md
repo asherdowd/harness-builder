@@ -306,6 +306,11 @@ of 2026-12-05 (Xcode's count; 361 with the test run on `ios-test-run`,
   Logic in `Model/ConnectWires.swift`, store `joinPins` / `unlinkPin`. Not
   built: opening it from Connects to in the wizard (agreed to leave for now).
   Manual checks K75 to K82 still to do.
+- Wire paths drawn over the plug bodies (branch `ios-wires-over-plugs`,
+  2026-12-31): since #29 the app drew wires under the plugs, so they vanished
+  behind the body instead of running into the pin as in the approved mockup.
+  Now: plug bodies, then wires, then the pins (and role badges) on top, on the
+  canvas, in the test run and in PDF, PNG and SVG exports. Manual check K83.
 - Fixed on this branch: PNG export is capped at 8192 pixels tall (was
   10000). `pngData()` returns nil above about 8192, so big harnesses with the
   wire table failed to export as PNG. This bug is also in 1.0 (build 1).

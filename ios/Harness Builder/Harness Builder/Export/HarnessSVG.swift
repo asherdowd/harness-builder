@@ -30,11 +30,15 @@ enum HarnessSVG {
         o.append(#"<rect width="\#(n(w))" height="\#(n(h))" fill="\#(c.page)"/>"#)
         o.append(trunk(layout, c))
         o.append(leads(layout, c))
+        for item in layout.items {
+            o.append(plug(item, shiftX: layout.shiftX, c, style: style, pins: wires == nil))
+        }
+        // As on the canvas: wires over the plug bodies, pins on top.
         if let wires {
             o.append(wirePaths(WirePaths.routes(layout: layout, harness: harness, harnesses: wires.all), c))
-        }
-        for item in layout.items {
-            o.append(plug(item, shiftX: layout.shiftX, c, style: style))
+            for item in layout.items {
+                o.append(pinsGroup(item, shiftX: layout.shiftX, c, style: style))
+            }
         }
         o.append("</svg>")
         return o.joined(separator: "\n") + "\n"
@@ -146,12 +150,28 @@ enum HarnessSVG {
 
     private static func hex(_ v: UInt32) -> String { String(format: "#%06x", v) }
 
-    private static func plug(_ item: PlacedPlug, shiftX: CGFloat, _ c: Colors, style: ExportStyle) -> String {
+    /// One plug. With `pins` false the pins are left for `pinsGroup`, drawn over the wires.
+    private static func plug(_ item: PlacedPlug, shiftX: CGFloat, _ c: Colors, style: ExportStyle, pins: Bool = true) -> String {
         let cx = shiftX + item.x
         let w = item.width, h = item.height
         var o: [String] = []
         o.append(#"<g transform="translate(\#(n(cx)) \#(n(item.y)))" stroke-linecap="round" stroke-linejoin="round">"#)
         o.append(body(item.art.kind, w: w, h: h, c))
+        if pins { o.append(pinDots(item, c, style: style)) }
+        o.append("</g>")
+        o.append(text(item.connector.title, x: cx, centerY: item.y + h / 2 + 17, size: 14, bold: true, fill: c.idText))
+        o.append(text(pinCountText(item.connector.pinCount), x: cx, centerY: item.y + h / 2 + 32, size: 11, bold: false, fill: c.nameText))
+        return o.joined(separator: "\n")
+    }
+
+    /// A plug's pins and role badges on their own, in a group at the plug's center.
+    private static func pinsGroup(_ item: PlacedPlug, shiftX: CGFloat, _ c: Colors, style: ExportStyle) -> String {
+        #"<g transform="translate(\#(n(shiftX + item.x)) \#(n(item.y)))" stroke-linecap="round" stroke-linejoin="round">"#
+            + "\n" + pinDots(item, c, style: style) + "\n</g>"
+    }
+
+    private static func pinDots(_ item: PlacedPlug, _ c: Colors, style: ExportStyle) -> String {
+        var o: [String] = []
         for dot in item.art.pins {
             o.append(pin(dot, c))
         }
@@ -160,9 +180,6 @@ enum HarnessSVG {
                 o.append(roleBadge(role, at: CGPoint(x: dot.x + 7, y: dot.y - 7), size: 11, c, style: style))
             }
         }
-        o.append("</g>")
-        o.append(text(item.connector.title, x: cx, centerY: item.y + h / 2 + 17, size: 14, bold: true, fill: c.idText))
-        o.append(text(pinCountText(item.connector.pinCount), x: cx, centerY: item.y + h / 2 + 32, size: 11, bold: false, fill: c.nameText))
         return o.joined(separator: "\n")
     }
 

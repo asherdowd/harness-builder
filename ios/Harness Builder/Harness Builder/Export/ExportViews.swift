@@ -32,14 +32,19 @@ struct ExportDrawing: View {
         ZStack(alignment: .topLeading) {
             TrunkLayer(layout: layout)
             LeadsLayer(layout: layout)
-            if let wires {
-                WirePathLayer(routes: WirePaths.routes(layout: layout, harness: wires.harness, harnesses: wires.all),
-                              focus: nil, size: CGSize(width: layout.worldWidth, height: layout.worldHeight))
-            }
             ForEach(layout.items) { item in
                 PlugItemView(item: item, shiftX: layout.shiftX, selected: false, linked: false,
                              showRoles: true, canUp: false, canDown: false, counterScale: 1,
-                             onMove: { _ in }, onTap: {})
+                             onMove: { _ in }, onTap: {}, pinsOnTop: wires != nil)
+            }
+            // As on the canvas: wires over the plug bodies, pins on top.
+            if let wires {
+                WirePathLayer(routes: WirePaths.routes(layout: layout, harness: wires.harness, harnesses: wires.all),
+                              focus: nil, size: CGSize(width: layout.worldWidth, height: layout.worldHeight))
+                ForEach(layout.items) { item in
+                    PlugArt(model: item.art, showRoles: true, pinsOnly: true)
+                        .position(x: layout.shiftX + item.x, y: item.y)
+                }
             }
         }
         .frame(width: layout.worldWidth, height: layout.worldHeight, alignment: .topLeading)

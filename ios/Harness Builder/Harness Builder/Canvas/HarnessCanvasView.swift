@@ -86,6 +86,8 @@ struct PlugItemView: View {
     let counterScale: CGFloat
     let onMove: (Int) -> Void
     let onTap: () -> Void
+    /// Leave the pins off: they are drawn over the wire paths instead.
+    var pinsOnTop: Bool = false
 
     private func moveButton(_ symbol: String, enabled: Bool, delta: Int) -> some View {
         Button {
@@ -117,7 +119,7 @@ struct PlugItemView: View {
                     .allowsHitTesting(false)
             }
 
-            PlugArt(model: item.art, showRoles: showRoles)
+            PlugArt(model: item.art, showRoles: showRoles, bodyOnly: pinsOnTop)
                 .position(x: cx, y: item.y)
 
             // A plug that passed a full continuity test shows a lock.
@@ -274,17 +276,7 @@ struct HarnessCanvasView: View {
         ZStack(alignment: .topLeading) {
             TrunkLayer(layout: layout).allowsHitTesting(false)
             LeadsLayer(layout: layout).allowsHitTesting(false)
-            if let check = testCheck {
-                if let route = WirePaths.checkRoute(layout: layout, check: check) {
-                    WirePathLayer(routes: [route], focus: route.id,
-                                  size: CGSize(width: layout.worldWidth, height: layout.worldHeight))
-                }
-            } else if wireMode == .all || (wireMode == .selected && wireFocus != nil) {
-                WirePathLayer(routes: WirePaths.routes(layout: layout, harness: harness, harnesses: harnesses,
-                                                       only: wireMode == .selected ? wireFocus : nil),
-                              focus: wireFocus,
-                              size: CGSize(width: layout.worldWidth, height: layout.worldHeight))
-            }
+            let routes = shownRoutes(layout)
             ForEach(Array(layout.items.enumerated()), id: \.element.id) { pair in
                 PlugItemView(item: pair.element, shiftX: layout.shiftX, selected: pair.element.id == selectedID,
                              linked: linkedIDs.contains(pair.element.id),
@@ -293,8 +285,20 @@ struct HarnessCanvasView: View {
                              canDown: pair.offset < layout.items.count - 1,
                              counterScale: min(max(1 / max(scale, 0.01), 0.4), 2.5),
                              onMove: { delta in onMove(pair.element.id, delta) },
-                             onTap: { onSelect(pair.element.id) })
-                    .opacity(testCheck.map { $0.a.plugID == pair.element.id || $0.b.plugID == pair.element.id ? 1 : 0.3 } ?? 1)
+                             onTap: { onSelect(pair.element.id) },
+                             pinsOnTop: !routes.isEmpty)
+                    .opacity(plugOpacity(pair.element.id))
+            }
+            // Wires run over the plug bodies into their pins, which are drawn on top.
+            if !routes.isEmpty {
+                WirePathLayer(routes: routes, focus: testCheck != nil ? routes.first?.id : wireFocus,
+                              size: CGSize(width: layout.worldWidth, height: layout.worldHeight))
+                    .allowsHitTesting(false)
+                ForEach(layout.items) { item in
+                    PlugArt(model: item.art, showRoles: showRoles, pinsOnly: true)
+                        .position(x: layout.shiftX + item.x, y: item.y)
+                        .opacity(plugOpacity(item.id))
+                }
             }
             if let check = testCheck {
                 TestPinMarks(points: [check.a, check.b].compactMap {
@@ -305,6 +309,21 @@ struct HarnessCanvasView: View {
                 .allowsHitTesting(false)
             }
         }
+    }
+
+    /// Plugs not in the current test check are faded.
+    private func plugOpacity(_ id: String) -> Double {
+        testCheck.map { $0.a.plugID == id || $0.b.plugID == id ? 1 : 0.3 } ?? 1
+    }
+
+    /// The wire paths to draw: the test check's, or the ones the wires menu asks for.
+    private func shownRoutes(_ layout: HarnessLayout) -> [WireRoute] {
+        if let check = testCheck {
+            return WirePaths.checkRoute(layout: layout, check: check).map { [$0] } ?? []
+        }
+        guard wireMode == .all || (wireMode == .selected && wireFocus != nil) else { return [] }
+        return WirePaths.routes(layout: layout, harness: harness, harnesses: harnesses,
+                                only: wireMode == .selected ? wireFocus : nil)
     }
 
     // MARK: gestures
