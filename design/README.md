@@ -15,6 +15,7 @@ This folder is not under `docs/`, so GitHub Pages does not publish it.
 | [`poc/test-run.html`](poc/test-run.html) | #27 test run (later #15, #12) | 2026-12-06 | Approved (12 V battery icon on the power check) |
 | [`poc/test-run-meter.html`](poc/test-run-meter.html) | #12 continuity test with the Pokit (phase 1) | 2026-12-29 | Approved; plugs lock at the end of a run; built on `ios-meter` |
 | [`poc/layout-and-connect.html`](poc/layout-and-connect.html) | #37 main screen layout, #38 connect wires | 2026-12-30 | Approved direction ("looks cleaner"; connect view "good") |
+| [`poc/check-fixes.html`](poc/check-fixes.html) | Check this harness: fix each issue in place | 2026-12-31 | Waiting for the owner |
 
 ## Decisions
 

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Check this harness fixes (POC)</title>
+<meta name="claude:search" content="Clickable phone mockup of a harness checker: a list of likely mistakes and things worth a look in a wiring harness map. Tapping an issue opens a card that explains it and offers buttons to fix it in place, such as using one label on every pin of a wire, unlinking a pin, clearing leftover data or marking the issue as right. Dark app screen beside notes.">
+<style>
+:root{color-scheme:light dark;--pg:light-dark(#ffffff,#15171b);--ink:light-dark(#111111,#eeeeee);--bg-neutral:light-dark(#eceae4,#22252b);--text-secondary:light-dark(#5f5e5a,#a4a8b0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:16px;background:var(--pg);color:var(--ink);-webkit-user-select:none;user-select:none}
+h1{font-size:17px;font-weight:600;margin:0 0 4px}
+.note{font-size:13px;color:var(--text-secondary);margin:0 0 12px;max-width:860px}
+.wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.col{flex:1 1 360px;max-width:420px}
+.side{background:var(--bg-neutral);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--text-secondary);line-height:1.45}
+.side b{color:inherit}.side ul{padding-left:18px;margin:6px 0}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #e2a355;outline-offset:2px}
+.phone{position:relative;background:#1b1f26;border-radius:18px;overflow:hidden;height:680px;color:#eef0f3;display:flex;flex-direction:column}
+.head{padding:14px 16px 4px}
+.head .row{display:flex;justify-content:space-between;align-items:center}
+.head b{font-size:20px}
+.head button{background:none;border:none;color:#e8b25c;font-size:15px;font-weight:600;padding:6px}
+.head p{margin:2px 0 0;font-size:13px;color:#8b93a1}
+.list{flex:1;overflow:auto;padding:4px 16px 16px}
+.cap{font-size:11px;font-weight:700;color:#8b93a1;margin:14px 0 6px}
+.item{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#2a2e35;border:none;color:inherit;border-radius:12px;padding:12px;margin-bottom:8px;min-height:44px}
+.item .ic{flex:none;width:18px;text-align:center}
+.item .t{flex:1}
+.item b{display:block;font-size:15px}
+.item span{font-size:12px;color:#9aa3af}
+.item .chev{color:#8b93a1}
+.prob .ic{color:#ff6b5b}.nt .ic{color:#e8b25c}
+.item.done{opacity:.55}
+.fine{font-size:12px;color:#8b93a1;margin-top:10px}
+.ok{background:#1c3320;color:#5cc46c;border-radius:12px;padding:12px;font-size:14px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:4}
+.dim.on{opacity:1;pointer-events:auto}
+.card{position:absolute;left:0;right:0;bottom:0;background:#1f242c;border-radius:18px 18px 0 0;padding:16px 16px 20px;transform:translateY(105%);transition:transform .25s ease;z-index:5;max-height:88%;overflow:auto;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+.card.on{transform:none}
+.card h2{font-size:18px;margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.card .why{font-size:13px;color:#a7afba;margin:0 0 12px;line-height:1.45}
+.pins{background:#151920;border-radius:12px;padding:4px 10px;margin-bottom:12px}
+.pin{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #2a2e35;font-size:13px}
+.pin:last-child{border:none}
+.pin .sw{width:22px;height:14px;border-radius:3px;flex:none;border:1px solid #0d0f12}
+.pin .w{flex:1}
+.pin small{display:block;color:#8b93a1;font-size:11.5px}
+.pin .val{font-weight:600}
+.pin button{border:1px solid #ff6b5b;background:none;color:#ff6b5b;border-radius:10px;padding:6px 10px;font-size:13px;min-height:34px}
+.acts{display:flex;flex-direction:column;gap:8px}
+.acts button{border:none;border-radius:12px;background:#2a2e35;color:#eef0f3;font-size:15px;font-weight:600;padding:13px;min-height:48px;text-align:center}
+.acts button.primary{background:#e8b25c;color:#1a1408}
+.acts button.quiet{background:none;color:#e8b25c}
+.acts button.red{color:#ff6b5b}
+.acts .warn{font-size:12px;color:#a7afba;margin:2px 2px 0}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#e8b25c;color:#1a1408;font-size:13px;font-weight:600;padding:9px 14px;border-radius:16px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;max-width:90%;text-align:center}
+.new{font-size:10px;font-weight:700;background:#2d2a22;color:#e8b25c;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1>Check this harness: fix each issue in place</h1>
+<p class="note">HTML proof of concept, 2026-12-31. Not app code. Example harness and wires are made up. Tap an issue to open its card; the buttons work in this mockup.</p>
+<div class="wrap">
+<div class="col">
+<div class="phone">
+  <div class="head">
+    <div class="row"><b>Check this harness</b><button id="done">Done</button></div>
+    <p>Engine harness</p>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="dim" id="dim"></div>
+  <div class="card" id="card"></div>
+  <div class="toast" id="toast"></div>
+</div>
+</div>
+<div class="col">
+<div class="side">
+<b>Try</b>
+<ul>
+<li><b>Functions differ along one wire</b>: the card lists every pin on the wire with its label. Tap <b>Use "Tach signal" on all</b>, or <b>Unlink a pin…</b> if one isn't really on this wire, or <b>That's right</b>.</li>
+<li><b>Power and ground on one wire</b>: make them all one type, or unlink the wrong pin.</li>
+<li><b>Connected to nothing</b>, <b>Spare pin has wire data</b>: one-tap fixes.</li>
+<li><b>Not labeled</b>, <b>No color</b>, <b>No wires set</b>, <b>Not linked</b>: these need you to type or pick something, so the button opens the right screen (the pin editor on that pin, or the link picker). In the app the check runs again when you come back.</li>
+</ul>
+<b>That's right</b> <span class="new">NEW</span>
+<ul>
+<li>For notes that can be correct on purpose (labels, colors or gauges that differ). It hides the issue for that wire and moves it to <b>Reviewed</b> at the bottom, with <b>Show again</b>.</li>
+<li>It comes back by itself if anything on that wire changes later. Saved in the harness file.</li>
+<li>Not offered for likely mistakes (power and ground on one wire).</li>
+</ul>
+<b>Rules</b>
+<ul>
+<li>Every fix is your tap; nothing changes on its own.</li>
+<li>Changing a label, color, gauge or wire type, or unlinking, clears that wire's continuity marks and unlocks its plugs, like any edit. The card says so when the wire was tested.</li>
+<li>A locked plug asks to unlock first, as Edit does.</li>
+</ul>
+</div>
+</div>
+</div>
+<script>
+{
+const C={RED:'#c9372c',GRN:'#3c9548',WHT:'#f4f2ec',BLK:'#0d0d0d',YEL:'#e8c332',BLU:'#2f6fd6',BRN:'#6b4630',ORN:'#e08a2e'};
+const sw=c=>{if(!c)return'background:none;border:1px dashed #5d6773';const[m,s]=c.split('/');return s?`background:linear-gradient(135deg,${C[m]} 0 60%,${C[s]} 60%)`:`background:${C[m]}`};
+const N={RED:'Red',GRN:'Green',WHT:'White',BLK:'Black',YEL:'Yellow',BLU:'Blue',BRN:'Brown',ORN:'Orange'};
+const cname=c=>c?c.split('/').map(t=>N[t]).join(' / '):'No color';
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const $=id=>document.getElementById(id);
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,2200)};
+
+// Each issue: kind, severity, title, detail, and for wire issues the pins on the wire.
+let issues=[
+ {id:'pg',sev:'prob',kind:'role',title:'Power and ground on one wire',detail:'One wire has pins marked power and pins marked ground.',
+  pins:[{plug:'Main firewall plug',n:3,c:'RED',v:'Power'},{plug:'Injector power plug',n:1,c:'RED',v:'Ground'}],tested:true},
+ {id:'cn',sev:'prob',kind:'nothing',title:'Connected to nothing',detail:'Distributor plug · pin 4 is marked as connected, but no other pin shares it.'},
+ {id:'fn',sev:'nt',kind:'job',title:'Functions differ along one wire',detail:'The pins on this wire are labeled differently.',
+  pins:[{plug:'Main firewall plug',n:2,c:'GRN/WHT',v:'Tach signal'},{plug:'Distributor plug',n:6,c:'GRN/WHT',v:'Tach'},{plug:'ECU bundle plug · Firewall harness',n:9,c:'GRN/WHT',v:'RPM out'}]},
+ {id:'co',sev:'nt',kind:'color',title:'Colors differ along one wire',detail:'Green / White and Green are on the same wire.',
+  pins:[{plug:'Distributor plug',n:2,c:'GRN/WHT',v:'Green / White'},{plug:'Injector power plug',n:3,c:'GRN',v:'Green'}]},
+ {id:'ga',sev:'nt',kind:'gauge',title:'Gauges differ along one wire',detail:'18 AWG and 20 AWG are on the same wire.',
+  pins:[{plug:'Main firewall plug',n:8,c:'BLK',v:'18 AWG'},{plug:'Distributor plug',n:1,c:'BLK',v:'20 AWG'}]},
+ {id:'sp',sev:'nt',kind:'spare',title:'Spare pin has wire data',detail:'Main firewall plug · pin 5 is marked empty but still has a color or function on it.'},
+ {id:'nc',sev:'nt',kind:'edit',title:'No color',detail:'Injector power plug · pin 2 has a wire with no color.',btn:'Edit pin 2'},
+ {id:'nl',sev:'nt',kind:'edit',title:'Not labeled',detail:'Distributor plug · pin 7 doesn\'t say what the wire does.',btn:'Edit pin 7'},
+ {id:'nw',sev:'nt',kind:'edit',title:'No wires set',detail:'Coil plug has no wires on it yet.',btn:'Edit plug'},
+ {id:'lk',sev:'nt',kind:'edit',title:'Not linked',detail:'Fuel pump relay isn\'t linked to a plug on another harness.',btn:'Link to a plug'},
+];
+let reviewed=[];
+
+const row=(i,cls='')=>`<button class="item ${i.sev=='prob'?'prob':'nt'} ${cls}" data-id="${i.id}"><span class="ic">${i.sev=='prob'?'▲':'ⓘ'}</span><span class="t"><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></span><span class="chev">›</span></button>`;
+function list(){
+  const p=issues.filter(i=>i.sev=='prob'),n=issues.filter(i=>i.sev=='nt');
+  let s='';
+  if(!issues.length)s+='<div class="ok">Nothing looks wrong. Every wire has a color and a label, and every connection has another end.</div>';
+  if(p.length)s+=`<div class="cap">LIKELY MISTAKES (${p.length})</div>`+p.map(i=>row(i)).join('');
+  if(n.length)s+=`<div class="cap">WORTH A LOOK (${n.length})</div>`+n.map(i=>row(i)).join('');
+  if(reviewed.length)s+=`<div class="cap">REVIEWED (${reviewed.length})</div>`+reviewed.map(i=>row(i,'done')).join('');
+  s+='<div class="fine">These checks only look for gaps in the map. They can\'t tell you whether the real wiring is right.</div>';
+  $('list').innerHTML=s;
+}
+let open=null,unlinkMode=false;
+const close=()=>{$('card').classList.remove('on');$('dim').classList.remove('on');open=null;unlinkMode=false};
+const resolve=(msg)=>{issues=issues.filter(i=>i!==open);close();list();toast(msg)};
+const values=i=>[...new Set(i.pins.map(p=>p.v))];
+
+function card(){
+  const i=open;let s=`<h2>${i.sev=='prob'?'<span style="color:#ff6b5b">▲</span>':'<span style="color:#e8b25c">ⓘ</span>'} ${esc(i.title)}</h2>`;
+  const isRev=reviewed.includes(i);
+  if(i.pins){
+    const why={job:'Each end names this wire differently. That can be right if each plug names it its own way, or one pin may be on the wrong wire.',
+      color:'The color changes along this wire. That can be right at a splice or connector, or one pin may be on the wrong wire.',
+      gauge:'The gauge changes along this wire. That can be right at a splice.',
+      role:'A wire can\'t be both power and ground. One wire type is wrong, or one pin is on the wrong wire.'}[i.kind];
+    s+=`<p class="why">${why}</p><div class="pins">`+i.pins.map((p,k)=>`<div class="pin"><span class="sw" style="${sw(p.c)}"></span><span class="w">${esc(p.plug)} · pin ${p.n}<small>${i.kind=='color'?'':esc(cname(p.c))}</small></span><span class="val">${esc(p.v)}</span>${unlinkMode?`<button data-unlink="${k}">Unlink</button>`:''}</div>`).join('')+'</div>';
+    s+='<div class="acts">';
+    if(isRev){s+=`<button class="primary" data-act="again">Show again</button>`}
+    else if(unlinkMode){s+=`<p class="warn">Unlink takes that pin off this wire; the other pins stay joined.</p><button class="quiet" data-act="back">Back</button>`}
+    else{
+      const label={job:v=>`Use "${v}" on all`,color:v=>`Use ${v} on all`,gauge:v=>`Use ${v} on all`,role:v=>`Make all ${v}`}[i.kind];
+      values(i).forEach((v,k)=>s+=`<button class="${k==0?'primary':''}" data-use="${esc(v)}">${esc(label(v))}</button>`);
+      s+=`<button data-act="unlink">Unlink a pin…</button>`;
+      if(i.sev!='prob')s+=`<button class="quiet" data-act="right">That's right <span class="new">NEW</span></button>`;
+      if(i.tested)s+=`<p class="warn">This wire passed a continuity test. Changing it clears that wire's marks and unlocks its plugs.</p>`;
+    }
+    s+='</div>';
+  }else if(i.kind=='nothing'){
+    s+=`<p class="why">${esc(i.detail)} It was probably joined to a pin that was later removed or changed.</p><div class="acts"><button class="primary" data-act="join">Join it…</button><button class="red" data-act="clearconn">Clear the connection</button></div>`;
+  }else if(i.kind=='spare'){
+    s+=`<p class="why">${esc(i.detail)} Either the pin is really wired, or the data is left over.</p><div class="pins"><div class="pin"><span class="sw" style="${sw('YEL')}"></span><span class="w">Main firewall plug · pin 5<small>Yellow · "Fan relay" · marked empty</small></span></div></div><div class="acts"><button class="primary" data-act="wired">It's wired</button><button class="red" data-act="clearspare">Clear the leftover data</button></div>`;
+  }else{
+    s+=`<p class="why">${esc(i.detail)} This needs you to type or pick something.</p><div class="acts"><button class="primary" data-act="open">${esc(i.btn)}</button></div>`;
+  }
+  s+=`<div class="acts" style="margin-top:8px"><button class="quiet" data-act="close">Close</button></div>`;
+  $('card').innerHTML=s;
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;open=[...issues,...reviewed].find(i=>i.id==b.dataset.id);unlinkMode=false;card();$('card').classList.add('on');$('dim').classList.add('on')});
+$('dim').onclick=close;
+$('done').onclick=()=>toast('Closes the check');
+$('card').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||!open)return;const i=open;
+  if(t.dataset.use){const n=i.pins.filter(p=>p.v!==t.dataset.use).length;resolve(`Changed ${n} pin${n==1?'':'s'} to ${t.dataset.use}`+(i.tested?'. Continuity marks cleared.':'.'));return}
+  if(t.dataset.unlink!=null){const p=i.pins.splice(+t.dataset.unlink,1)[0];if(values(i).length<2||i.pins.length<2){resolve(`Unlinked ${p.plug} pin ${p.n}`)}else{toast(`Unlinked ${p.plug} pin ${p.n}`);card()}return}
+  const a=t.dataset.act;
+  if(a=='close')close();
+  if(a=='unlink'){unlinkMode=true;card()}
+  if(a=='back'){unlinkMode=false;card()}
+  if(a=='right'){issues=issues.filter(x=>x!==i);reviewed.push(i);close();list();toast('Marked as right for this wire')}
+  if(a=='again'){reviewed=reviewed.filter(x=>x!==i);issues.push(i);close();list();toast('Back in the list')}
+  if(a=='join'){close();toast('Opens Connect… on Distributor plug, pin 4 picked')}
+  if(a=='clearconn')resolve('Pin 4 is no longer marked as connected');
+  if(a=='wired')resolve('Pin 5 marked as wired');
+  if(a=='clearspare')resolve('Leftover data cleared from pin 5');
+  if(a=='open'){close();toast(i.kind=='edit'&&i.btn=='Link to a plug'?'Opens the link picker':'Opens the editor on that '+(i.btn=='Edit plug'?'plug':'pin'))}
+});
+list();
+}
+</script>
+</body>
+</html>
