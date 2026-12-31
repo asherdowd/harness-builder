@@ -34,7 +34,6 @@ Swift Testing, in `ios/Harness Builder/Harness BuilderTests/`. The app is the te
 | `PlugDraftTests` | Wizard sizes and limits (60 pins), changing shape, the data-loss count |
 | `StoreTests` | Harness and plug actions, links, templates, saving, unreadable save file |
 | `TraceTests` | Wire tracing, canvas outlines, "goes to pin N" matching |
-| `WireConnectTests` | Connecting wires you build to pins on other plugs: draft, store, and tracing from both ends |
 | `SettingsTests` | Appearance setting and the light/dark palette |
 | `BackupAndCSVTests` | Backup and restore, CSV wire list, wired and spare counts |
 | `WordingTests` | Counts read naturally ("1 pin", "2 pins") |
@@ -50,7 +49,7 @@ Swift Testing, in `ios/Harness Builder/Harness BuilderTests/`. The app is the te
 | `AIContextTests` | The assistant's tool schema and prompt match the app's lists and share only what was agreed |
 | `AIChatSessionTests` | The conversation: history, proposals, the one retry, failures, and retry with Sonnet |
 | `TestRunTests` | Test run: which checks a plug or harness gets and their order, wires joining three pins, off-canvas steps, wires that continue elsewhere, OK / Problem / Back / Exit, the retest round, and the route drawn for one check |
-| `ConnectWiresTests` | Connect wires: plugs offered and their order, joined pairs, same color and same job suggestions, joining (which wire wins), empty pins, pins left behind, unlink, clearing continuity marks, Cancel |
+| `ConnectWiresTests` | Connect wires: plugs offered and their order, joined pairs, same color and same job suggestions, joining (which wire wins), tracing a joined wire from both plugs, empty pins, pins left behind, unlink, clearing continuity marks, Cancel |
 | `HarnessListTests` | The harness list: search, the plug count and continuity line under each name, reordering and saving the order |
 | `MeterSessionTests` | One wire with a fake meter: hold, letting go, swap to resistance and skipping the first reading, pass, flag, not steady, lift first, resistors (small and in resistance mode), no continuity, zeroing the leads |
 | `ContinuityTests` | Saving a run onto the pins, confidence on a flag and back, results adding up over runs, plug locks, clearing marks when a wire changes, unlocking, parts, old files, ohms formatting |

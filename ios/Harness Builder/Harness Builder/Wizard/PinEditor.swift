@@ -45,8 +45,6 @@ struct PinConnection: Identifiable {
 struct PinEditor: View {
     @Binding var pin: Pin
     var connections: [PinConnection] = []
-    var onConnect: () -> Void = {}
-    var onDisconnect: () -> Void = {}
 
     private var parts: ColorParts { ColorParts(code: pin.color) }
 
@@ -149,7 +147,8 @@ struct PinEditor: View {
         }
     }
 
-    /// Where this wire continues on other plugs, with buttons to add or clear connections.
+    /// Where this wire continues on other plugs (read only: joining and unlinking
+    /// is done with Connect… in the plug's bar, once the plug is saved).
     private var connectsTo: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(connections) { c in
@@ -168,15 +167,11 @@ struct PinEditor: View {
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 11).fill(Palette.field))
             }
-            HStack(spacing: 8) {
-                Button(connections.isEmpty ? "Connect to a pin" : "Connect to another pin", action: onConnect)
-                    .buttonStyle(.bordered)
-                    .tint(Palette.amberInk)
-                if pin.netId != nil {
-                    Button("Clear", role: .destructive, action: onDisconnect)
-                        .buttonStyle(.bordered)
-                }
-            }
+            Text(connections.isEmpty
+                 ? "Not joined to another plug. To join wires, save the plug and use Connect…"
+                 : "To join or unlink wires, save the plug and use Connect…")
+                .font(.system(size: 13))
+                .foregroundStyle(Palette.nameText)
         }
     }
 

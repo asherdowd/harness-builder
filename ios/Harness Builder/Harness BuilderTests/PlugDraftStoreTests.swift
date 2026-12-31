@@ -23,7 +23,8 @@ struct PlugDraftStoreTests {
         d.name = "Fuel pump"
         d.pins[0].color = "GRN/WHT"
         d.pins[0].role = "power"
-        d.connect(pin: 0, toPlug: "A", pinNumber: 2, targetPin: Fixture.pin(2))
+        d.pins[0].netId = "W-1"
+        d.pins[0].netType = "wire"
         return d
     }
 

@@ -135,7 +135,7 @@ opens on the selected wire); add/edit plug wizard (shape, rows, up to 60
 pins, per-pin color, stripe, function, wire type, gauge, role, confidence,
 data-loss warnings); Add a harness (blank or from a template), harness menu
 (rename, delete, export), plug-to-plug links for component harnesses; wire
-tracing across harnesses with jump and zoom; "Connects to" on a wire you build (pick a pin on another plug, same net on both ends); light and dark appearance (System by default) with a Settings sheet; backup and restore through Files; CSV wire list and a print-friendly PDF/PNG; "Check this harness"; optional per-wire gauge (text
+tracing across harnesses with jump and zoom; joining wires with Connect wires (see #38 below; the wizard's "Connects to" is read only); light and dark appearance (System by default) with a Settings sheet; backup and restore through Files; CSV wire list and a print-friendly PDF/PNG; "Check this harness"; optional per-wire gauge (text
 only) and role (hot, signal, ground) symbols; export to PDF or PNG with an
 optional wire table; light, dark and tinted app icons.
 
@@ -299,12 +299,13 @@ of 2026-12-05 (Xcode's count; 361 with the test run on `ios-test-run`,
   first, then others, with join counts; the most-joined plug first). Tap left,
   then right, to join; lines in the wire's color; Same color / Same job tags
   are highlights only. Unlink takes the tapped pin off its wire; the pins it
-  was joined to keep theirs. Joining follows the Connects to rule (the other
+  was joined to keep theirs. Joining follows the old Connects to rule (the other
   pin's wire wins, then this pin's, then a new one) and warns when a pin
   leaves a wire other pins stay on. Locked plugs ask first; changes clear the
   wire's continuity marks. Changes save as you go; Cancel puts them back.
-  Logic in `Model/ConnectWires.swift`, store `joinPins` / `unlinkPin`. Not
-  built: opening it from Connects to in the wizard (agreed to leave for now).
+  Logic in `Model/ConnectWires.swift`, store `joinPins` / `unlinkPin`. The
+  wizard's old Connects to picker was removed (owner, 2026-12-31): the pin
+  editor lists where a wire goes, read only, and points to Connect….
   Manual checks K75 to K82 still to do.
 - Wire paths drawn over the plug bodies (branch `ios-wires-over-plugs`,
   2026-12-31): since #29 the app drew wires under the plugs, so they vanished

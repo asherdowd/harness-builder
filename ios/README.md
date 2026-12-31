@@ -18,7 +18,7 @@ with plugs branching off, pan and pinch zoom) is the product.
 | `Drawing/` | Palette, geometry, plug silhouettes and pin dots, wire color swatches, role symbols |
 | `Canvas/` | Trunk layout and the pan/zoom canvas (grid, selection, move buttons), and wire paths (`WirePaths`: routes and drawing of linked wires, and one test check's route); in a test run the canvas zooms to the wire and pulses its pins |
 | `Sheets/` | Plug sheet, pinout, harness list (`HarnessListSheet.swift`: search, rename, reorder, New harness), Connect wires (`ConnectWiresSheet.swift`: two columns, tap to join), Add a harness, harness menu, link picker, export sheet, Check this harness, Settings, assistant review screen, the test run's safety warning and power check (`TestSafetySheet.swift`) |
-| `Wizard/` | Add/edit plug wizard (shape picker, pin editor, draft model, wire picker for "Connects to", Describe it sheet) |
+| `Wizard/` | Add/edit plug wizard (shape picker, pin editor, draft model, Describe it sheet; "Connects to" in the pin editor is read only) |
 | `Export/` | PDF, PNG, SVG and CSV export |
 | `AI/` | Build with AI: the change format (`AIProposal`), the checker and previewer (`ProposalEngine`), the Anthropic client and tool (`AnthropicClient`, `AIContext`), the chat session, plug from text (`PlugDescriber`, `PlugDescribeSession`), model list, Settings key section and Keychain key storage |
 | `Meter/` | The Pokit Pro over Bluetooth (`PokitMeter.swift`, documented writes only), one wire's test logic and the timing log (`MeterSession.swift`), a fake meter for tests and the Simulator (`FakeMeter.swift`), the connect, switch and zero screens and meter settings (`MeterConnectSheet.swift`) |

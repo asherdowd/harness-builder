@@ -23,9 +23,6 @@ struct PlugWizard: View {
     @State private var pickingShape = false
     @State private var confirmDrop = false
     @State private var confirmDiscard = false
-    @State private var pickingWire = false
-    @State private var pendingRewire: PendingRewire?
-    @State private var showRewire = false
     /// "Describe it" is open, in this mode.
     @State private var describeMode: DescribeMode?
     /// How many pins the last description filled, for the banner.
@@ -34,12 +31,6 @@ struct PlugWizard: View {
     @State private var notesShown = false
 
     /// A connection waiting for the user to confirm that it moves a pin off its wire.
-    private struct PendingRewire {
-        var plugID: String
-        var number: Int
-        var pin: Pin
-        var left: Int
-    }
 
     /// `startPin` is the pin (0-based) the editor opens on when editing.
     /// `resumed` is an unsaved draft picked up from where the user left off.
@@ -82,22 +73,6 @@ struct PlugWizard: View {
         .interactiveDismissDisabled(draft?.hasChanges ?? false)
         .onChange(of: draft) { _, _ in persistDraft() }
         .onChange(of: sel) { _, _ in persistDraft() }
-        .sheet(isPresented: $pickingWire) {
-            WirePickerSheet(store: store, excludingPlugID: editing?.id,
-                            onPick: { plugID, number, pin in
-                                pickingWire = false
-                                let left = draft?.pinsLeftBehind(pin: sel, movingTo: pin, in: store.harnesses) ?? 0
-                                if left > 0 {
-                                    pendingRewire = PendingRewire(plugID: plugID, number: number, pin: pin, left: left)
-                                    showRewire = true
-                                } else {
-                                    draft?.connect(pin: sel, toPlug: plugID, pinNumber: number, targetPin: pin)
-                                }
-                            },
-                            onClose: { pickingWire = false })
-                .presentationDetents([.large])
-                .presentationBackground(Palette.sheetBg)
-        }
         .sheet(isPresented: Binding(get: { describeMode != nil }, set: { if !$0 { describeMode = nil } })) {
             if let mode = describeMode, let makeClient {
                 DescribePlugSheet(mode: mode, draft: mode == .pins ? draft : nil, makeClient: makeClient,
@@ -113,18 +88,6 @@ struct PlugWizard: View {
                     .presentationDetents([.large])
                     .presentationBackground(Palette.sheetBg)
             }
-        }
-        .alert("Move this pin to another wire?", isPresented: $showRewire) {
-            Button("Cancel", role: .cancel) { pendingRewire = nil }
-            Button("Move it", role: .destructive) {
-                if let r = pendingRewire {
-                    draft?.connect(pin: sel, toPlug: r.plugID, pinNumber: r.number, targetPin: r.pin)
-                }
-                pendingRewire = nil
-            }
-        } message: {
-            let n = pendingRewire?.left ?? 0
-            Text("Pin \(sel + 1) is on a wire with \(n) other \(n == 1 ? "pin" : "pins"). Connecting it here takes it off that wire. The others stay together.")
         }
         .alert("Data will be lost", isPresented: $confirmDrop) {
             Button("Cancel", role: .cancel) {}
@@ -257,9 +220,7 @@ struct PlugWizard: View {
                             set: { newValue in
                                 if d.wrappedValue.pins.indices.contains(sel) { d.wrappedValue.pins[sel] = newValue }
                             }),
-                            connections: connections(value, pin: sel),
-                            onConnect: { pickingWire = true },
-                            onDisconnect: { d.wrappedValue.disconnect(pin: sel) })
+                            connections: connections(value, pin: sel))
                     }
 
                     if value.droppedWiredCount > 0 {
@@ -480,7 +441,7 @@ struct PlugWizard: View {
         .buttonStyle(.plain)
     }
 
-    /// Pins on other plugs that this pin is connected to (saved, or chosen but not saved yet).
+    /// Pins on other plugs that this pin is on the same wire as.
     private func connections(_ value: PlugDraft, pin i: Int) -> [PinConnection] {
         guard value.pins.indices.contains(i), let net = value.pins[i].netId, !net.isEmpty else { return [] }
         var out: [PinConnection] = []
@@ -489,9 +450,6 @@ struct PlugWizard: View {
             let key = "\(plug.id)#\(number)"
             guard seen.insert(key).inserted else { return }
             out.append(PinConnection(id: key, title: "\(plug.title) · pin \(number)", sub: harness.tabLabel))
-        }
-        for st in value.stamps where st.pinIndex == i {
-            if let ref = store.plug(id: st.plugID) { add(ref.connector, ref.harness, st.pinNumber) }
         }
         for h in store.harnesses {
             for c in h.connectors {
@@ -534,7 +492,6 @@ struct PlugWizard: View {
                     c.description = notes.isEmpty ? nil : notes
                 }
             }
-            store.stampNets(d.validStamps)
             store.clearDraft()
             onSaved(editing.id)
         } else {
@@ -543,7 +500,6 @@ struct PlugWizard: View {
             let notes = (d.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if !notes.isEmpty { c.description = notes }
             if let id = store.addPlug(c, toHarness: harnessID) {
-                store.stampNets(d.validStamps)
                 store.clearDraft()
                 onSaved(id)
             }

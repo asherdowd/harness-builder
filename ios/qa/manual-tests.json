@@ -366,7 +366,7 @@
     {
       "id": "E12",
       "title": "Wire disagreement checks",
-      "steps": "On a harness with two plugs, connect two pins as one wire (Connects to). Set one pin to Power and the other to Ground. Run Check this harness. Then set different gauges, then different function text, on the two pins. Last, empty a pin that has a color (turn it off) and check again.",
+      "steps": "On a harness with two plugs, join two pins as one wire (Connect… in the plug's bar). Set one pin to Power and the other to Ground. Run Check this harness. Then set different gauges, then different function text, on the two pins. Last, empty a pin that has a color (turn it off) and check again.",
       "expected": "Power and ground on one wire shows as a problem. Different gauges and different functions each show as a note. A pin marked empty that still has data shows Spare pin has wire data. Each wire is listed once. Tapping an item jumps to it."
     },
     {
@@ -446,7 +446,7 @@
       "id": "G6",
       "title": "Wires you build (not connected)",
       "steps": "Build a plug yourself and select one of its wires.",
-      "expected": "The trace section says this wire isn't connected to another plug yet and points to Connects to."
+      "expected": "The trace section says this wire isn't connected to another plug yet and points to Connect…."
     },
     {
       "id": "G7",
@@ -456,9 +456,9 @@
     },
     {
       "id": "G8",
-      "title": "Connect two wires you built",
-      "steps": "Build two plugs. Edit the second, pick a wire, tap Connect to a pin, choose the first plug and one of its wires, then save.",
-      "expected": "Connects to shows the other plug and pin before saving. After saving, selecting that wire lists Same wire continues at with the other plug and pin."
+      "title": "Join two wires you built",
+      "steps": "Build two plugs and save them. Open the second, tap Connect…, pick one of its wires, then a wire on the first plug, then Done.",
+      "expected": "A line joins them in Connect wires. Selecting that wire in the plug sheet lists Same wire continues at with the other plug and pin, and Edit on that pin shows it under Connects to (read only)."
     },
     {
       "id": "G9",
@@ -474,9 +474,9 @@
     },
     {
       "id": "G11",
-      "title": "Clear a connection",
-      "steps": "Edit the wire from G8 and tap Clear, then save.",
-      "expected": "Connects to is empty and the wire shows no Same wire continues at. The other plug keeps working."
+      "title": "Unlink a wire",
+      "steps": "Open the plug from G8, tap Connect…, tap the joined pin and Unlink, then Done.",
+      "expected": "The wire shows no Same wire continues at, and Connects to in the pin editor is empty. The other plug keeps working."
     },
     {
       "id": "G12",
@@ -731,7 +731,7 @@
     {
       "id": "K15",
       "title": "Light mode, every screen",
-      "steps": "Set Light. Visit the canvas, plug sheet, wizard (every step), Add a harness, harness menu, link picker, wire picker, export sheet and Settings.",
+      "steps": "Set Light. Visit the canvas, plug sheet, wizard (every step), Add a harness, harness menu, link picker, Connect wires, export sheet and Settings.",
       "expected": "Every screen is readable: text, buttons, pin colors, the red data-loss warning, selection outlines. Plugs are gray with a dark outline."
     },
     {
@@ -900,7 +900,7 @@
     {
       "id": "K34",
       "title": "Link icon on linked wires",
-      "steps": "Open a plug where some wires continue to other plugs (e.g. after Try the example, or wires you joined with Connects to). Look at the WIRES list.",
+      "steps": "Open a plug where some wires continue to other plugs (e.g. after Try the example, or wires you joined with Connect…). Look at the WIRES list.",
       "expected": "Rows whose wire continues on another pin show a blue link icon. Rows with no other pin on the same wire, and \"same job\" matches on other harnesses, show none."
     },
     {
@@ -1197,6 +1197,12 @@
       "title": "Wires run into their pins",
       "steps": "Turn on All linked wires (and Wire types), then pick one wire. Export a PDF, PNG and SVG with wires on.",
       "expected": "Each wire runs over its plug's body and ends at its pin; the pin dot (and role badge) sits on top of the wire. Low-confidence pins look as faint as with wires off. Same in all three exports."
+    },
+    {
+      "id": "K84",
+      "title": "No connect buttons in the wizard",
+      "steps": "Edit a plug and select a pin that is joined to another plug, then one that isn't.",
+      "expected": "Connects to lists where the wire goes (read only), with a note to save the plug and use Connect…. There is no Connect to a pin or Clear button."
     }
   ]
 }

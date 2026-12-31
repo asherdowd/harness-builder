@@ -149,6 +149,19 @@ struct ConnectWiresTests {
         #expect(locks == [nil, nil])
     }
 
+    @Test func aJoinedWireIsTracedFromBothPlugs() throws {
+        let s = try store()
+        s.joinPins(this: PinKey(plug: "A", pin: 2), other: PinKey(plug: "B", pin: 3))
+        let a = try #require(s.plug(id: "A")).connector
+        let fromA = WireTrace.links(for: a.flatPins[1], in: a, harnesses: s.harnesses)
+        #expect(fromA.map(\.plugID) == ["B"])
+        #expect(fromA.first?.same == true)
+        #expect(fromA.first?.precise == true)
+        let b = try #require(s.plug(id: "B")).connector
+        let fromB = WireTrace.links(for: b.flatPins[2], in: b, harnesses: s.harnesses)
+        #expect(fromB.map(\.plugID) == ["A"])
+    }
+
     @Test func cancelPutsEverythingBack() throws {
         let s = try store()
         let before = s.state
